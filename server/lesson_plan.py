@@ -43,7 +43,7 @@ AI_LABEL_SOURCES = {
 
 # Bump when the prompt or the checks change, so plans saved by an older
 # version are not served again (they stay in the database, unused).
-PLAN_VERSION = 3
+PLAN_VERSION = 4
 
 # Topics the tool must not teach. It points to real services instead.
 SENSITIVE = {
@@ -208,10 +208,12 @@ PLAN_SCHEMA = {
                 "type": "object",
                 "properties": {
                     "question": {"type": "string"},
+                    "options": {"type": "array", "items": {"type": "string"}},
                     "answer": {"type": "string"},
+                    "why": {"type": "string"},
                     "expression": {"type": "string"},
                 },
-                "required": ["question", "answer", "expression"],
+                "required": ["question", "options", "answer", "why", "expression"],
                 "additionalProperties": False,
             },
         },
@@ -237,10 +239,10 @@ Rules:
 - 3 or 4 steps; their minutes must add up exactly to the total time.
 - Percentages: say once whether a percentage is written as a plain number (10) or as a percentage (10%), and keep that convention in every example, formula, homework and answer. In a spreadsheet, a cell showing 10% already holds 0.1: multiply by it directly (=B2*C2), never divide it by 100 again. Only a plain 10 is divided by 100.
 - Successive changes: show the starting value, each new base, the product of the multipliers (e.g. 1.1 x 0.9 = 0.99) and the net change (0.99 - 1 = -0.01, so -1%). A multiplier is not the rate. Check the net rate by applying it to the starting value. Never give a rule of thumb such as "the result is close to the rates used".
-- Offers: when the topic mentions the ENEM, offers, discounts, sales or prices (oferta, desconto, promoção, preço), compare two competing offers on the same price, for example "20% off, then 10% off the new price" against "30% off at once" on R$ 100 (R$ 72 against R$ 70). Say which is cheaper and why percentages applied one after another do not simply add. Put the comparison in a step, and make one check question ask the student to choose the better offer on a different price and say why (on R$ 200: R$ 144 against R$ 140).
+- Offers: when the topic mentions the ENEM, offers, discounts, sales or prices (oferta, desconto, promoção, preço), compare two competing offers on the same price, for example "20% off, then 10% off the new price" against "30% off at once" on R$ 100 (R$ 72 against R$ 70). Say which is cheaper and why percentages applied one after another do not simply add. Put the comparison in a step, and make one check question ask the student to choose the better offer on a different price and say why (on R$ 200: R$ 144 against R$ 140). In that question, each choice names an offer and starts with its final price, for example "R$ 140: 30% off at once", and "expression" gives the cheaper final price ("200 - 200 * 30 / 100").
 - Use exact fraction equivalents (20% is exactly one fifth). Make no claims about how often something appears on the ENEM or any exam.
 - In "worked_examples", list every calculation whose result appears in the steps or the home activity: the step number (1-based), the sentence as written in the step, one arithmetic expression using only numbers, + - * / and parentheses, and its value as "answer". A percentage result is written as its number of percent: for a 1% drop, expression "(1.1 * 0.9 - 1) * 100", answer "-1%".
-- 3 check questions. For a question with a numeric answer, put in "expression" one arithmetic expression using only numbers, + - * / and parentheses whose value is the answer (for example "40 - 40 * 10 / 100"), and write that value in "answer". For a question without a numeric answer, leave "expression" empty.
+- 3 check questions, each multiple choice: exactly 3 short "options", one right and two wrong ones taken from common mistakes (for example, giving only the discount instead of the new price). Copy the right option exactly into "answer". Vary where the right option sits. In "why", one short sentence saying why it is right. For a question with a numeric answer, put in "expression" one arithmetic expression using only numbers, + - * / and parentheses whose value is the answer (for example "40 - 40 * 10 / 100"), and write that value in "answer". For a question without a numeric answer, leave "expression" empty.
 - You do not replace the teacher. If the topic needs a doctor, the police or emotional support, say so and point to SUS (192), 190 or CVV (188).
 - Write every field in the language given in <lang> (pt = Brazilian Portuguese, en = English)."""
 
@@ -401,6 +403,29 @@ def number_in(text: str) -> float | None:
         return None
 
 
+def _dropped(why: str, *args) -> None:
+    print("Dropped check question " + why % args, flush=True)
+
+
+def bare_amount(text: str) -> bool:
+    """True when a choice is only an amount: 'R$ 4', '4 reais', '25%', '3/7'."""
+    rest = re.sub(r"R\$|reais|real|[\d.,%/\s-]", "", text, flags=re.IGNORECASE)
+    return rest == ""
+
+
+def value_in(text: str) -> float | None:
+    """The amount an answer or choice gives: its first price in reais when it
+    has one ('30% de uma vez: R$ 140' -> 140.0), a fraction's value ('3/7'),
+    otherwise its first number."""
+    m = re.search(r"R\$\s?(-?\d[\d.]*(?:,\d+)?)", text)
+    if m:
+        return number_in(m.group(1))
+    f = re.fullmatch(r"\s*(-?\d+)\s*/\s*(\d+)\s*", text)  # a fraction: "3/7"
+    if f and int(f.group(2)):
+        return int(f.group(1)) / int(f.group(2))
+    return number_in(text)
+
+
 def fit_minutes(steps: list[dict], total: int) -> None:
     """Make step minutes add up to the total (the model is asked to, but check)."""
     have = sum(max(0, s["minutes"]) for s in steps)
@@ -445,12 +470,33 @@ def check_plan(plan: dict, req: Request, skills: list[dict]) -> dict:
     kept, dropped = [], 0
     for q in plan["check_questions"]:
         expr = q["expression"].strip()
+        options = [o.strip() for o in q.get("options") or []]
+        answer = q["answer"].strip()
         if expr:
-            want, got = safe_eval(expr), number_in(q["answer"])
+            want, got = safe_eval(expr), value_in(answer)
             if want is None or got is None or abs(want - got) > 0.005:
+                _dropped("(answer %r is not %r = %s): %r",
+                         answer, expr, want, q["question"])
                 dropped += 1
                 continue
-        kept.append({"question": q["question"], "answer": q["answer"]})
+            # A wrong choice that is just the right amount ("4 reais" beside "R$ 4")
+            # would mark a right answer wrong. Worded choices such as "Both give
+            # R$ 140" can share the amount and still be wrong, so they're kept.
+            if any(o != answer and bare_amount(o) and (v := value_in(o)) is not None
+                   and abs(v - want) <= 0.005 for o in options):
+                _dropped("(a wrong choice equals %s, choices %r): %r", want, options, q["question"])
+                dropped += 1
+                continue
+        if options and (answer not in options or len(set(options)) != len(options)
+                        or not 2 <= len(options) <= 4):
+            _dropped("(choices %r, answer %r): %r", options, answer, q["question"])
+            dropped += 1
+            continue
+        item = {"question": q["question"], "answer": answer}
+        if options:
+            item["options"] = options
+            item["why"] = q.get("why", "").strip()
+        kept.append(item)
     plan["check_questions"] = kept
     plan["dropped_questions"] = dropped
     return plan
