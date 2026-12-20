@@ -56,7 +56,7 @@ void main() {
         topic: 'porcentagens', grade: 7, minutes: 15, english: false, client: client);
     expect(sent.keys.toSet(), {'subject', 'topic', 'grade', 'minutes', 'audience', 'lang'});
     expect(plan.sources.single.code, 'EF07MA02');
-    expect(plan.questions.single.$2, 'R\$ 4');
+    expect(plan.questions.single.answer, 'R\$ 4');
   });
 
   test('fetchAiPlan throws on a server error, so the app can fall back', () async {

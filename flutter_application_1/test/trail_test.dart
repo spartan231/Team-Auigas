@@ -71,6 +71,15 @@ void main() {
     await tapKey(tester, 'trail-stop-1');
     expect(find.byType(PlanView), findsOneWidget);
 
+    // The day can't be marked done before its lesson is opened.
+    expect(find.textContaining(RegExp('abra a aula do dia 2 primeiro', caseSensitive: false)), findsOneWidget);
+    await tapKey(tester, 'plan-done');
+    expect(find.byType(PlanView), findsOneWidget);
+    await tapKey(tester, 'plan-step-${plan.sessions[1].steps.first.titleEn}');
+    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+    await tester.pumpAndSettle();
+    expect(plan.opened, 1);
+
     // Marking the day done moves the trail along.
     await tapKey(tester, 'plan-done');
     expect(find.text('2 de $days dias'), findsOneWidget);

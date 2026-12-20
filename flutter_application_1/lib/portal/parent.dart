@@ -11,6 +11,7 @@ import 'ai_plan.dart';
 import 'checkins.dart';
 import '../practice.dart';
 import 'plan.dart';
+import 'read_aloud.dart';
 import 'share.dart';
 import 'store.dart';
 import 'student.dart';
@@ -720,6 +721,10 @@ class LessonStep extends StatelessWidget {
                 ]),
                 const SizedBox(height: 4),
                 Text(body, style: ts(11, 15, md, p.muted)),
+                const SizedBox(height: 6),
+                ReadAloud(context.tr('Passo $n: $title. $body', 'Step $n: $title. $body'),
+                    key: Key('read-step-$n'),
+                    label: context.tr('Ouvir este passo', 'Listen to this step')),
               ]),
             ),
           ]),
@@ -772,6 +777,10 @@ class HomeLesson extends StatelessWidget {
                 'Quick check: ask what would change if the price were R\$50.'),
             icon: Ic.check,
             small: true),
+        ReadAloud(
+            context.tr('Para conferir: pergunte o que mudaria com um preço de R\$ 50.',
+                'Quick check: ask what would change if the price were R\$50.'),
+            key: const Key('read-home-check')),
       ],
     );
   }

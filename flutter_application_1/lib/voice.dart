@@ -53,20 +53,25 @@ class VoiceService {
   String? _ttsLanguage;
 
   /// Reads [text] aloud in Brazilian Portuguese, or in English when the app
-  /// is in English. Uses the phone's own voice.
+  /// is in English. Uses the phone's own voice: the most natural one it has
+  /// offline, at an everyday speaking speed.
   Future<void> speak(String text, {bool english = false}) async {
     try {
       final language = english ? 'en-US' : 'pt-BR';
       if (!_ttsReady) {
-        await _tts.setSpeechRate(0.45);
+        await _tts.setSpeechRate(0.5); // Android's normal speed; slower sounded robotic
+        await _tts.setPitch(1.0);
+        await _tts.awaitSpeakCompletion(false);
         _ttsReady = true;
       }
       if (_ttsLanguage != language) {
         await _tts.setLanguage(language);
+        final voice = bestVoice(await _tts.getVoices as List? ?? const [], language);
+        if (voice != null) await _tts.setVoice(voice);
         _ttsLanguage = language;
       }
       await _tts.stop();
-      await _tts.speak(text);
+      await _tts.speak(spoken(text));
     } catch (_) {}
   }
 
@@ -75,4 +80,49 @@ class VoiceService {
       await _tts.stop();
     } catch (_) {}
   }
+}
+
+
+/// The most natural voice for [language] from the phone's list: highest
+/// quality first, then one that works offline (no mobile data). Returns the
+/// {name, locale} map setVoice takes, or null to keep the phone's default.
+Map<String, String>? bestVoice(List voices, String language) {
+  String norm(Object? l) => '$l'.replaceAll('_', '-').toLowerCase();
+  final want = language.toLowerCase();
+  int score(Map v) {
+    final q = '${v['quality'] ?? ''}'.toLowerCase();
+    final name = '${v['name'] ?? ''}'.toLowerCase();
+    var n = switch (q) {
+      'premium' => 500,
+      'enhanced' => 400,
+      _ => int.tryParse(q) ?? 300, // Android: 100 very low … 500 very high
+    };
+    final online = '${v['network_required'] ?? ''}' == '1' || name.contains('network');
+    if (!online) n += 50;
+    if (name.contains('compact') || name.contains('eloquence')) n -= 200; // older, flatter voices
+    return n;
+  }
+
+  final mine = [
+    for (final v in voices)
+      if (v is Map && norm(v['locale']) == want) v
+  ]..sort((a, b) => score(b).compareTo(score(a)));
+  if (mine.isEmpty) return null;
+  return {'name': '${mine.first['name']}', 'locale': '${mine.first['locale']}'};
+}
+
+/// Text as a person would say it: "R$ 40" becomes "40 reais", symbols the
+/// voice would spell out become pauses.
+String spoken(String text) {
+  var t = text.replaceAllMapped(RegExp(r'R\$\s?(\d[\d.]*(?:,\d+)?)'), (m) {
+    final n = m[1]!;
+    final one = n == '1' || n == '1,00';
+    return '$n ${one ? 'real' : 'reais'}'; // the currency's name in both languages
+  });
+  t = t
+      .replaceAll(RegExp(r'\s*[·→]\s*'), ', ')
+      .replaceAll('•', '')
+      .replaceAll(RegExp(r'\s*\n+\s*'), '. ')
+      .replaceAll(RegExp(r'\s{2,}'), ' ');
+  return t.trim();
 }

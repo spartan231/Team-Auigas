@@ -7,6 +7,7 @@ import 'ai_plan.dart';
 import 'checkins.dart';
 import 'plan.dart';
 import 'questions.dart';
+import 'read_aloud.dart';
 import 'student.dart';
 import 'ui.dart';
 
@@ -52,7 +53,7 @@ class RoadmapsScreen extends StatelessWidget {
           value: gradeLabel(currentGrade(), context.en),
         ),
         Gap(7, [
-          SectionTitle(context.tr('Escolha uma matéria', 'Choose a subject')),
+          SectionTitle(context.tr('Sua trilha', 'Your trail')),
           ListCard(
             key: const Key('roadmap-math'),
             icon: Ic.math,
@@ -63,6 +64,9 @@ class RoadmapsScreen extends StatelessWidget {
                     '${planTitle(context, plan)} · ${plan.done.clamp(0, days)} of $days days'),
             onTap: () => pushPortal(context, const MyTrail()),
           ),
+        ]),
+        Gap(7, [
+          SectionTitle(context.tr('Outras matérias', 'Other subjects')),
           ListCard(
             icon: Ic.science,
             tileColor: p.mint,
@@ -498,6 +502,16 @@ class _Lesson extends StatelessWidget {
       ],
       children: [
         PageIntro(eyebrow: eyebrow, title: title, subtitle: subtitle, titleSize: 26),
+        ReadAloud(
+            [
+              title,
+              subtitle,
+              '${context.tr('Ao final, você consegue', 'By the end, you can')}: $goal',
+              for (final r in resources) context.tr(r.titlePt, r.titleEn),
+              '$boxTitle: $boxText',
+            ].join('\n'),
+            key: const Key('read-lesson'),
+            label: context.tr('Ouvir a aula', 'Listen to the lesson')),
         Wrap(spacing: 6, children: [
           PChip(time, selected: true, small: true),
           PChip(context.tr('No seu ritmo', 'Self-paced'), selected: false, small: true),
@@ -533,7 +547,10 @@ class _Lesson extends StatelessWidget {
           eyebrow: boxTitle,
           mint: true,
           gap: 4,
-          children: [Text(boxText, style: ts(11, 15, md, p.text))],
+          children: [
+            Text(boxText, style: ts(11, 15, md, p.text)),
+            ReadAloud(boxText, key: const Key('read-box')),
+          ],
         ),
       ],
     );
