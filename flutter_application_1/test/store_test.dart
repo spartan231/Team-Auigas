@@ -21,7 +21,7 @@ void main() {
     expect(myPlan.value, isNull);
 
     // The learner does a check-in, makes a plan, marks two days done,
-    // saves a question and switches to English and dark mode.
+    // saves all three science questions and switches to English and dark mode.
     final pct = TopicResult(Topic.percentages)
       ..asked = 2
       ..answered = 2
@@ -41,11 +41,11 @@ void main() {
       myPlan.value = null; // same blip the "mark done" button makes
       myPlan.value = plan;
     }
-    savedQuestions.value = [...savedQuestions.value, waterQuestions[1]];
+    savedQuestions.value = [...savedQuestions.value, ...waterQuestions];
     portalEnglish.value = true;
     portalDark.value = true;
     final sessions = plan.sessions.length;
-    final savedCount = savedQuestions.value.length;
+    final savedBeforeRestart = List.of(savedQuestions.value);
 
     // "Restart": wipe memory, keep what is on the device, load again.
     final prefs = await SharedPreferences.getInstance();
@@ -66,8 +66,8 @@ void main() {
     expect(back.done, 2);
     expect(lastCheckin.value!.single.right, 2);
     expect(lastCheckin.value!.single.confidences, {Confidence.very});
-    expect(savedQuestions.value.length, savedCount);
-    expect(savedQuestions.value.last, waterQuestions[1]);
+    expect(savedQuestions.value, orderedEquals(savedBeforeRestart));
+    expect(savedQuestions.value, containsAll(waterQuestions));
     expect(portalEnglish.value, isTrue);
     expect(portalDark.value, isTrue);
   });

@@ -16,11 +16,14 @@ class McQuestion {
     required this.hintEn,
     required this.whyPt,
     required this.whyEn,
-    this.savedTitlePt = '',
-    this.savedTitleEn = '',
-    this.savedSubPt = '',
-    this.savedSubEn = '',
-  });
+    String? savedTitlePt,
+    String? savedTitleEn,
+    String? savedSubPt,
+    String? savedSubEn,
+  })  : savedTitlePt = savedTitlePt ?? leadPt,
+        savedTitleEn = savedTitleEn ?? leadEn,
+        savedSubPt = savedSubPt ?? askPt,
+        savedSubEn = savedSubEn ?? askEn;
 
   /// Subject and grade, such as "MATEMÁTICA · 7º ANO".
   final String eyebrowPt, eyebrowEn;

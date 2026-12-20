@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_application_1/portal/checkins.dart';
+import 'package:flutter_application_1/portal/lessons.dart' show waterQuestions;
 import 'package:flutter_application_1/portal/parent.dart';
 import 'package:flutter_application_1/portal/plan.dart';
 import 'package:flutter_application_1/portal/questions.dart';
@@ -140,6 +141,30 @@ void main() {
     await tester.tap(find.byKey(const Key('portal-lang-EN')));
     await tester.pumpAndSettle();
     expect(find.text('Your next step'), findsOneWidget);
+  });
+
+  testWidgets('saved science cards show prompts in both languages alongside custom titles', (tester) async {
+    await phone(tester);
+    tester.view.physicalSize = const Size(320, 640);
+    final previous = savedQuestions.value;
+    addTearDown(() {
+      savedQuestions.value = previous;
+      portalEnglish.value = false;
+    });
+    final math = discountQuestion(0);
+    savedQuestions.value = [math, mainIdeaQuestion, ...waterQuestions];
+    await tester.pumpWidget(app(const QuestionBank(saved: true)));
+    for (final en in [false, true]) {
+      portalEnglish.value = en;
+      await tester.pump();
+      expect(find.text(en ? math.savedTitleEn : math.savedTitlePt), findsOneWidget);
+      expect(find.text(en ? mainIdeaQuestion.savedTitleEn : mainIdeaQuestion.savedTitlePt), findsOneWidget);
+      for (final question in waterQuestions) {
+        expect(find.text(en ? question.leadEn : question.leadPt), findsOneWidget);
+        expect(find.text(en ? question.askEn : question.askPt), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('home reaches every section without overflow', (tester) async {
