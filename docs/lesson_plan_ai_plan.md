@@ -12,10 +12,10 @@ The app sends `{topic, grade, minutes, audience: student | parent}` to our serve
 
 - Create a `server/` folder with a small Python service using the official `anthropic` SDK. One endpoint: `POST /lesson-plan`.
 - Model: `claude-opus-5-5` by default, set in one config line. Turn on server-side refusal fallbacks. Choosing a cheaper model is an owner decision.
-- Use structured output (a JSON schema) so the plan always has the same fields: title, curriculum codes, objectives, steps with minutes, an activity to do at home, 3 check questions with answers, sources.
+- Use structured output (a JSON schema) so the plan always has the same fields: title, curriculum codes, objectives, steps with minutes, an activity to do at home, 3 multiple-choice check questions (3 choices, the answer and a one-line why), sources.
 - Checks before returning a plan:
   - Reject any curriculum code that was not in the retrieved set.
-  - Recompute the answers to number questions in Python and drop the ones that don't match.
+  - Recompute the answers to number questions in Python and drop the ones that don't match. Also drop a question whose answer isn't among its choices, whose wrong choice has the right value, or whose choices repeat.
   - Refuse topics outside school subjects. For health, safety or emotional topics, point to real services (SUS, 190, 192, 188) instead.
   - Send no names or personal data of children to the API.
 - Keys: never in the app, never in git. For local testing, sign in with `ant auth login` (or set `ANTHROPIC_API_KEY`). A hosted server keeps the key in that platform's secret settings. Add `.env` to `.gitignore`.
