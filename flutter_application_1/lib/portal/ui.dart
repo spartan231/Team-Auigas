@@ -478,14 +478,27 @@ class _Toolbar extends StatelessWidget {
             label: context.tr('Tema: ${comicThemeName(context, portalComic.value)}. Mudar para ${comicThemeName(context, next)}',
                 'Theme: ${comicThemeName(context, portalComic.value)}. Switch to ${comicThemeName(context, next)}'),
             onTap: () => portalComic.value = next,
-            // Icon only, so the bar fits narrow phones and large text; the
-            // theme's name is read out by screen readers.
-            child: Container(
-              width: 38,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: comicPanel(p, fill: p.comic.sky1, radius: 12, shadow: 3),
-              child: Icon(Icons.palette_rounded, size: 19, color: p.comic.sun),
+            child: ExcludeSemantics(
+              child: Container(
+                height: 38,
+                constraints: const BoxConstraints(maxWidth: 116),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: comicPanel(p, fill: p.comic.pick, radius: 12, shadow: 3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.palette_rounded, size: 18, color: Color(0xFF16130F)),
+                      const SizedBox(width: 5),
+                      Text(
+                        context.tr('Mudar cores', 'Change colors'),
+                        style: ts(12, 16, xb, const Color(0xFF16130F)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],

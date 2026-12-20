@@ -25,6 +25,27 @@ void main() {
     lastCheckin.value = null;
   });
 
+  testWidgets('color control labels and changes the theme in both languages', (tester) async {
+    await phone(tester);
+    tester.view.physicalSize = const Size(320, 640);
+    final original = portalComic.value;
+    addTearDown(() {
+      portalComic.value = original;
+      portalEnglish.value = false;
+    });
+    await tester.pumpWidget(app(const PortalPage(home: true, children: [])));
+    await tester.tap(find.text('Mudar cores'));
+    await tester.pump();
+    final changed = portalComic.value;
+    expect(changed, isNot(original));
+    await tester.tap(find.byKey(const Key('portal-lang-EN')));
+    await tester.pump();
+    await tester.tap(find.text('Change colors'));
+    await tester.pump();
+    expect(portalComic.value, isNot(changed));
+    expect(tester.takeException(), isNull);
+  });
+
   test('plan: sessions fit the chosen time and keep roadmap order', () {
     final plan = buildPlan(
         topic: PlanTopic.percentages, goal: PlanGoal.school, minutesPerDay: 15, daysPerWeek: 3);
