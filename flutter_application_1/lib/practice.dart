@@ -63,8 +63,13 @@ class Question {
 
   String get answerLabel => label(answer);
 
-  /// A value as shown on a choice: "R$ 36" or "25%".
-  String label(double v) => money ? 'R\$ ${fmt(v)}' : '${fmt(v)}%';
+  /// A value as shown on a choice: "R$ 36", "25%", or a plain count ("50")
+  /// for "percent of a number", whose answer is students, customers or points.
+  String label(double v) => money
+      ? 'R\$ ${fmt(v)}'
+      : skill == Skill.percentOf
+          ? fmt(v)
+          : '${fmt(v)}%';
 
   /// Index of the right choice in [options].
   int get answerIndex => options.indexWhere((o) => (o - answer).abs() < 0.01);

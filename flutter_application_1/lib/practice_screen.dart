@@ -4,6 +4,8 @@ import 'app_scope.dart';
 import 'portal/ui.dart';
 import 'practice.dart';
 import 'voice.dart';
+import 'portal/account.dart' show account, currentGrade, currentKid;
+import 'portal/ai_plan.dart' show gradeLabel;
 import 'portal/read_aloud.dart';
 
 /// English on or off for the whole app. Shared with the portal's PT/EN
@@ -117,29 +119,29 @@ class _PracticeStartState extends State<PracticeStart> {
           eagle: Ic.eagleCheckin,
           eagleSize: 87,
         ),
-        Container(
-          padding: const EdgeInsets.all(11),
-          decoration: cardBox(p, 13),
-          child: Row(children: [
-            Container(
-              width: 35,
-              height: 35,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: p.mint, borderRadius: BorderRadius.circular(11), border: Border.all(color: p.ink, width: 2.5)),
-              child: Text('A', style: ts(15, 20, xb, p.mintText)),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(context.tr('Ana, 17 anos, 3º ano do ensino médio', 'Ana, 17, last year of high school'),
-                    style: ts(13, 17, b, p.text)),
-                const SizedBox(height: 2),
-                Text(context.tr('Perfil fictício para a demonstração', 'Fictional profile for the demo'),
-                    style: ts(11, 15, md, p.muted)),
-              ]),
-            ),
-          ]),
-        ),
+        if (learnerName() case final name?)
+          Container(
+            key: const Key('practice-learner'),
+            padding: const EdgeInsets.all(11),
+            decoration: cardBox(p, 13),
+            child: Row(children: [
+              Container(
+                width: 35,
+                height: 35,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: p.mint, borderRadius: BorderRadius.circular(11), border: Border.all(color: p.ink, width: 2.5)),
+                child: Text(name.characters.first.toUpperCase(), style: ts(15, 20, xb, p.mintText)),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('$name · ${gradeLabel(currentGrade(), context.en)}', style: ts(13, 17, b, p.text)),
+                  const SizedBox(height: 2),
+                  Text(context.tr('Praticando agora', 'Practicing now'), style: ts(11, 15, md, p.muted)),
+                ]),
+              ),
+            ]),
+          ),
         if (focus != null)
           Note(
               context.tr('Vamos reforçar: ${skillNamesPt[focus]}.',
@@ -513,3 +515,8 @@ class _Badges extends StatelessWidget {
     ]);
   }
 }
+
+
+/// Who is practicing: the active child on a parent's phone, or the student.
+/// Null when no one is signed in (then no card is shown).
+String? learnerName() => currentKid()?.name ?? account.value?.username;

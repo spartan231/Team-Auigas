@@ -92,7 +92,7 @@ void main() {
     expect(find.text('Seu próximo passo'), findsOneWidget); // opens on the portal
     await tester.tap(find.byKey(const Key('student-build')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('fictício'), findsWidgets);
+    expect(find.byKey(const Key('start-practice')), findsOneWidget); // on the practice start screen
     await tester.tap(find.byKey(const Key('start-practice')));
     await tester.pumpAndSettle();
 
