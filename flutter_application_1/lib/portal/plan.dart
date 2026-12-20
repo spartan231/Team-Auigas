@@ -189,6 +189,11 @@ class StudyPlan {
 
   int get weeks => (sessions.length / daysPerWeek).ceil();
   int done = 0;
+
+  /// The last day (0-based) whose lesson was opened. A day can be marked done
+  /// only after its lesson was opened.
+  int opened = -1;
+  bool get todayOpened => opened >= done;
 }
 
 /// Packs the lessons into sessions of at most [minutesPerDay]. A step longer
@@ -440,7 +445,10 @@ class PlanView extends StatelessWidget {
   final bool saved;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: myPlan, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final p = context.pal;
     final total = plan.sessions.fold(0, (a, s) => a + s.minutes);
     final topic = planTitle(context, plan);
@@ -476,7 +484,14 @@ class PlanView extends StatelessWidget {
                 Tap(
                   key: Key('plan-step-${step.titleEn}'),
                   label: context.tr(step.titlePt, step.titleEn),
-                  onTap: () => openPlanStep(context, step),
+                  onTap: () {
+                    if (saved && i == plan.done && !plan.todayOpened) {
+                      plan.opened = i;
+                      myPlan.value = null; // save it, and unlock "Mark day as done"
+                      myPlan.value = plan;
+                    }
+                    openPlanStep(context, step);
+                  },
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Text(
@@ -509,12 +524,14 @@ class PlanView extends StatelessWidget {
               })
         else ...[
           PButton(
-              plan.done < plan.sessions.length
-                  ? context.tr('Marcar dia ${plan.done + 1} como feito', 'Mark day ${plan.done + 1} as done')
-                  : context.tr('Plano concluído!', 'Plan complete!'),
+              plan.done >= plan.sessions.length
+                  ? context.tr('Plano concluído!', 'Plan complete!')
+                  : plan.todayOpened
+                      ? context.tr('Marcar dia ${plan.done + 1} como feito', 'Mark day ${plan.done + 1} as done')
+                      : context.tr('Abra a aula do dia ${plan.done + 1} primeiro', 'Open day ${plan.done + 1}’s lesson first'),
               key: const Key('plan-done'),
               icon: Ic.check,
-              onTap: plan.done < plan.sessions.length
+              onTap: plan.done < plan.sessions.length && plan.todayOpened
                   ? () {
                       plan.done++;
                       myPlan.value = null;

@@ -31,9 +31,12 @@ GOOD_PLAN = {
         {"step": 2, "claim": "Divida R$ 40 em 10 partes.", "expression": "40 / 10", "answer": "R$ 4"},
     ],
     "check_questions": [
-        {"question": "Quanto é 10% de R$ 40?", "answer": "R$ 4,00", "expression": "40 * 10 / 100"},
-        {"question": "Qual o novo preço?", "answer": "R$ 36", "expression": "40 - 40 * 10 / 100"},
-        {"question": "Por que 10% é fácil?", "answer": "É dividir por 10.", "expression": ""},
+        {"question": "Quanto é 10% de R$ 40?", "options": ["R$ 10,00", "R$ 4,00", "R$ 0,40"],
+         "answer": "R$ 4,00", "why": "10% é dividir por 10.", "expression": "40 * 10 / 100"},
+        {"question": "Qual o novo preço?", "options": ["R$ 36", "R$ 4", "R$ 44"],
+         "answer": "R$ 36", "why": "Tira R$ 4 de R$ 40.", "expression": "40 - 40 * 10 / 100"},
+        {"question": "Por que 10% é fácil?", "options": ["É dividir por 10.", "É somar 10.", "É dividir por 100."],
+         "answer": "É dividir por 10.", "why": "10% é 10 de cada 100.", "expression": ""},
     ],
 }
 
@@ -344,7 +347,7 @@ def test_prompt_carries_the_pilot_rules():
 
 
 def test_old_cached_plans_are_not_served():
-    assert json.loads(lp.Request.parse(BODY).cache_key())[0] == lp.PLAN_VERSION == 3
+    assert json.loads(lp.Request.parse(BODY).cache_key())[0] == lp.PLAN_VERSION == 4
 
 
 def test_offer_topics_must_compare_two_offers():
@@ -367,3 +370,75 @@ def test_a_missing_offer_comparison_gets_one_fix_round():
     assert plan["title"]
     assert len(client.calls) == 2 and len(client.reviews) == 2
     assert "Falta comparar duas ofertas" in json.dumps(client.calls[1]["messages"], ensure_ascii=False)
+
+
+def test_check_questions_are_multiple_choice_and_keep_why():
+    plan = lp.make_plan(FakeClient(plan_with()), BODY)
+    q = plan["check_questions"][0]
+    assert q["options"] == ["R$ 10,00", "R$ 4,00", "R$ 0,40"]
+    assert q["answer"] == "R$ 4,00" and q["why"]
+
+
+def test_choice_question_dropped_when_answer_is_not_an_option():
+    qs = [{"question": "10% de 40?", "options": ["R$ 3", "R$ 5", "R$ 6"], "answer": "R$ 4",
+           "why": "", "expression": "40 * 10 / 100"}]
+    plan = lp.make_plan(FakeClient(plan_with(check_questions=qs)), BODY)
+    assert plan["check_questions"] == [] and plan["dropped_questions"] == 1
+
+
+def test_choice_question_dropped_when_a_wrong_option_is_also_right():
+    qs = [{"question": "10% de 40?", "options": ["R$ 4", "4 reais", "R$ 6"], "answer": "R$ 4",
+           "why": "", "expression": "40 * 10 / 100"}]
+    plan = lp.make_plan(FakeClient(plan_with(check_questions=qs)), BODY)
+    assert plan["check_questions"] == []
+
+
+def test_choice_question_dropped_with_repeated_options():
+    qs = [{"question": "Por quê?", "options": ["A", "A", "B"], "answer": "A", "why": "", "expression": ""}]
+    plan = lp.make_plan(FakeClient(plan_with(check_questions=qs)), BODY)
+    assert plan["check_questions"] == []
+
+
+def test_offer_question_is_checked_by_its_price_not_its_percent():
+    qs = [{"question": "Em R$ 200, qual oferta é melhor?",
+           "options": ["R$ 144: 20% e depois 10%", "R$ 140: 30% de uma vez"],
+           "answer": "R$ 140: 30% de uma vez", "why": "R$ 140 é menos que R$ 144.",
+           "expression": "200 - 200 * 30 / 100"}]
+    plan = lp.make_plan(FakeClient(plan_with(check_questions=qs)), BODY)
+    assert [q["answer"] for q in plan["check_questions"]] == ["R$ 140: 30% de uma vez"]
+
+
+def test_offer_answer_with_percent_first_still_reads_the_price():
+    qs = [{"question": "Qual é melhor?", "options": ["20% e depois 10% (R$ 144)", "30% de uma vez (R$ 140)"],
+           "answer": "30% de uma vez (R$ 140)", "why": "", "expression": "200 * 0.7"}]
+    plan = lp.make_plan(FakeClient(plan_with(check_questions=qs)), BODY)
+    assert len(plan["check_questions"]) == 1
+
+
+def test_value_in_prefers_the_price():
+    assert lp.value_in("30% de uma vez: R$ 140,00") == 140.0
+    assert lp.value_in("1/2") == 0.5 and lp.value_in("25%") == 25.0
+
+
+def test_prompt_asks_for_the_price_first_in_offer_choices():
+    assert "starts with its final price" in lp.SYSTEM
+
+
+def test_fraction_answer_is_checked_by_its_value():
+    qs = [{"question": "3 azuis e 4 vermelhos: que fração é azul?", "options": ["3/4", "4/7", "3/7"],
+           "answer": "3/7", "why": "", "expression": "3 / 7"}]
+    plan = lp.make_plan(FakeClient(plan_with(check_questions=qs)), BODY)
+    assert len(plan["check_questions"]) == 1
+
+
+def test_worded_wrong_choice_with_the_same_amount_is_kept():
+    qs = [{"question": "Em R$ 200, qual oferta é mais barata?",
+           "options": ["R$ 140: 30% de uma vez", "R$ 144: 20% e depois 10%", "Tanto faz: as duas dão R$ 140"],
+           "answer": "R$ 140: 30% de uma vez", "why": "", "expression": "200 - 200 * 30 / 100"}]
+    plan = lp.make_plan(FakeClient(plan_with(check_questions=qs)), BODY)
+    assert len(plan["check_questions"]) == 1
+
+
+def test_bare_amount():
+    assert lp.bare_amount("4 reais") and lp.bare_amount("R$ 4,00") and lp.bare_amount("3/7")
+    assert not lp.bare_amount("Tanto faz: as duas dão R$ 140")

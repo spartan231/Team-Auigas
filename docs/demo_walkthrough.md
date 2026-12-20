@@ -43,8 +43,8 @@ Tick each one off as you rehearse. "Extra" means it's in the extras at the end, 
 | 16 | Badges for effort, never ranked; **flag a question** | Step 3 (badges), Extra (flag) |
 | 17 | Question bank and links to INEP exams | Extra |
 | | **Accessibility** | |
-| 18 | Read aloud on questions, choices, hints and answers | Steps 2, 3 and 4 |
-| 19 | Portuguese or English | Step 9 |
+| 18 | Read aloud on questions, choices, hints, answers and whole lessons, in the most natural offline voice | Steps 2, 3 and 4 |
+| 19 | Portuguese or English, including AI lessons | Step 9 |
 | 20 | Three comic themes, background drawn in code, reduced motion | Step 9 |
 | | **Parents** | |
 | 21 | Parent portal for each child | Step 6 |
@@ -78,10 +78,11 @@ Tick each one off as you rehearse. "Extra" means it's in the extras at the end, 
 - [ ] **Parent account:** "I'm a parent or caregiver", with two children: **Lia · 7th grade** and **Davi · 9th grade**.
 - [ ] **Student account** (for the QR share): any nickname, 9th grade.
 
-**Make the AI lessons ahead of time.** Each new AI lesson takes some seconds and costs a little. A lesson that was already made comes back instantly from the cache, at no cost. Make the exact lessons you'll show once beforehand:
+**Make the AI lessons ahead of time.** Each new AI lesson takes some seconds and costs a little. A lesson that was already made comes back instantly from the cache, at no cost. Lessons made before the multiple-choice quick check (December 19) are not reused, so make them again. Make the exact lessons you'll show once beforehand:
 - [ ] Student: **Fractions · 7th grade · 15 min**.
 - [ ] Parent: **Percentages · 7th grade · 15 min**.
 - [ ] Study plan: open the first **· AI** day once.
+- [ ] If you'll switch language on an AI lesson, open it once in each language.
 
 **Leave something to show.** On the parent account, open the Student portal with **Lia** selected and do one practice round, so her page has results.
 
@@ -118,8 +119,10 @@ Student portal → **Practice now**, then **Start**.
 
 Student portal → **Make a lesson with AI**.
 1. Pick **Fractions**, **15 min**, **7th grade**, then **Make my lesson**.
-2. Scroll through it: the objective, the timed steps, the **home activity** with cheap things from home, and **Quick check** questions with answers. Tap **Listen** on one.
-3. Show the **label** ("generated and checked by AI from the BNCC…") and the **Based on:** line with the BNCC codes.
+2. Tap **Listen to the whole lesson**, let it read a few seconds, then tap the stop button. Say: "For someone who finds reading hard, the whole lesson can be heard."
+3. Scroll through the cards: **What you will learn**, the numbered steps (one idea per line, each with **Listen to this step**) and **To do at home**.
+4. In the **Quick check**, tap a wrong answer on purpose: it shows **Your answer**, the **Right answer** and why. The choices are AI-written, and the server checks the right one before it's shown.
+5. Show the **label** ("generated and checked by AI from the BNCC…") and the **Based on:** line with the BNCC codes.
 - **Say:** "Claude writes the lesson from the skills in Brazil's curriculum for this grade. Before anyone sees it, our code recalculates every number, and a second AI call checks the rules written in words. If it fails twice, it isn't shown."
 - **Say:** "The only things sent are the topic, grade, minutes and language. No name, no results."
 
@@ -129,7 +132,7 @@ Student portal → **My study plan**.
 1. Point out the note: **Your starting point is used in the plan.**
 2. Choose a topic, minutes per day and days per week, then **Build my plan**.
 3. Show the days. Days marked **· AI** have their lesson written by the AI.
-4. Open one **· AI** day (the one you made beforehand), then go back and tap **Mark day 1 as done**.
+4. Point out that **Mark day as done** is locked ("Open day 1's lesson first"). Open that day's lesson (an **· AI** day you made beforehand), go back, and tap **Mark day 1 as done**.
 5. Student portal → **Roadmaps and lesson plans** → **Open my trail**. Each plan day is a stop on the road. Day 1 is green, today is yellow ("you are here"), and the progress bar says **1 of … days**.
 - **Say:** "The plan starts with what the starting point found, and it becomes the student's trail. Code builds the calendar, so the order is predictable, and the AI fills in the lessons the app doesn't have yet."
 
@@ -159,6 +162,7 @@ On Lia's page → **Create a home lesson**.
 ### 9. Finish (30 sec)
 
 - Switch **PT / EN** and change the theme (**Comic, Graffiti, Night**).
+- Optional: switch language with an AI lesson open. It reloads in the new language (the first time in each language costs one AI call, so do it once before the demo).
 - **Say:** "Everything except the AI lessons works offline. The background is drawn in code, so it costs no data."
 
 ### 10. Extras, if there's time

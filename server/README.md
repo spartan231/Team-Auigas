@@ -97,11 +97,12 @@ server/.venv/bin/python -m pytest server -q
 - Plans come back in a fixed JSON shape (structured output).
 - A plan that cites a curriculum code it wasn't given is rejected.
 - Step minutes are corrected to add up to the chosen time.
-- Each quick-check answer is recomputed from its arithmetic expression. Wrong ones are dropped.
+- The quick check is multiple choice: 3 questions, each with 3 choices (one right, two common mistakes) and a one-line "why". Each answer is recomputed from its arithmetic expression. The check reads a choice's price in reais when it has one ("R$ 140: 30% off at once" is 140) and a fraction by its value ("3/7"). A question is dropped if its answer is wrong, if the answer isn't one of the choices, if a wrong choice is just the same amount ("4 reais" beside "R$ 4"), or if choices repeat. A worded wrong choice that shares the amount ("Both give R$ 140") is kept. Each drop is printed in the server log with the reason.
 - Every calculation in the lesson steps comes back as a worked example with its own expression, and the server recomputes it too (added after Kyra's pilot review, `docs/pilot_quality_review.md`).
 - A second Claude call then reviews the plan for wrong math written in words, which arithmetic can't catch: false rules, a multiplier shown as the rate, a spreadsheet formula that doesn't fit its input, unsupported claims about the ENEM.
 - If either check finds a problem, Claude rewrites the plan once with the problems listed, and both checks run again. A plan that still fails is not shown or cached; the app offers the offline lesson. A new plan therefore costs about two Claude calls, and up to four when a fix is needed. Cached plans cost nothing.
-- Saved plans are keyed with `PLAN_VERSION`. Raising it makes the server ignore plans saved under older prompts and checks, without deleting them.
+- Saved plans are keyed with `PLAN_VERSION` (now 4, since the multiple-choice quick check). Raising it makes the server ignore plans saved under older prompts and checks, without deleting them, so each lesson is paid for once more.
+- The language is part of the cache key. When the app switches PT/EN on an open lesson, it asks for that language once; after that, both come from the cache.
 - Server-side refusal fallbacks are on (`fallbacks: "default"`). If a safety check declines a request, the API retries it on a fallback model.
 - Every plan carries the label "Gerado e conferido por IA a partir da BNCC. Revise antes de usar." While `verified` is false, the app shows "texto ainda em revisão".
 - The app sends only topic, grade, minutes, audience and language. No names.

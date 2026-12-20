@@ -19,7 +19,7 @@ Augustos is a study app for students from 6th grade to the end of high school, a
 - **Students** find their starting point in math or science with 6 questions, no grade and no timer. They see where they need help, get a study plan that becomes their learning trail, and practice percentages with hints before answers.
 - **Parents** follow up to five children and get short lessons that help them teach at home. A child who studies on their own phone can share progress with a QR code.
 - **AI lessons** are based on skills from Brazil's national curriculum (BNCC).
-- **Every question and answer can be read aloud**, using the phone's own voice.
+- **Every question, answer and lesson can be read aloud**, using the phone's own voice, for anyone who finds reading hard.
 - **It works in Portuguese and English.** Starting points and practice work without an AI connection. If the AI is unavailable, parents get a built-in lesson.
 - **Privacy:** the account stays on the phone. An AI lesson request sends the topic, grade, time and language, but never the child's name or results.
 
@@ -100,20 +100,25 @@ Augustos covers math from 6º ano to the 3ª série do Ensino Médio (the ENEM y
 
 ### 5. Read aloud ("Ouvir")
 
-- **A "Listen" button on every question:** the starting point, both kinds of practice, and the AI lessons' check questions.
+- **A "Listen" button on every question:** the starting point, both kinds of practice, and the AI lessons' quick check.
+- **Lessons can be heard too:** "Listen to the whole lesson" (with a stop button) and "Listen to this step" on AI lessons, and listen buttons on the built-in lessons and the parent's home lesson.
 - **It reads the question with all its choices** ("Option A: …"), then the hint and the answer with its explanation.
 - **Uses the phone's own voice**, so it needs no data and sends no audio anywhere. It reads in Portuguese, or English when the app is in English.
+- **Sounds more natural:** it picks the best-quality voice the phone has offline, speaks at an everyday pace, and says "R$ 40" as "40 reais" instead of spelling out symbols.
 
 ### 6. Study plan ("Meu plano de estudo")
 
 - **You choose the topic, minutes per day and number of days.** The app builds the calendar by code, starting with what the starting point said needs help.
 - **Days use the lessons and practice already in the app.** A day whose lesson the app doesn't have is written by the AI lesson server when you open it.
+- **A day is marked done only after its lesson is opened,** so the trail shows real progress.
 - **Progress is kept:** mark each day done, and parents see "Day 3 of 7" on the child's page.
 
 ### 7. AI lessons ("Crie sua aula com IA")
 
-- **Pick a topic** (percentages, fractions, decimals, area and perimeter, equations, measurement), a grade and a time. A short lesson comes back with steps, a home activity using cheap things from home, and 3 check questions with answers.
+- **Pick a topic** (percentages, fractions, decimals, area and perimeter, equations, measurement), a grade and a time. A short lesson comes back laid out as cards: what you'll learn, numbered steps split into one idea per line, and a home activity using cheap things from home.
+- **Quick check is multiple choice:** 3 questions with 3 choices each, one right and two common mistakes. Tap an answer to see if it's right and why. The server drops a question if the right answer isn't a choice, if a wrong choice has the right value, or if choices repeat.
 - **Grounded in the curriculum:** it uses BNCC skills for your grade band, stored in Supabase. If nothing in your grade covers the topic, it uses an earlier grade as a review or another official source, and says which one.
+- **Listen and switch language:** the whole lesson or one step can be read aloud, and switching PT/EN reloads the lesson in that language.
 - **When a topic isn't covered,** the app says so in plain words and offers your other weak areas instead.
 - **ENEM and price topics compare two competing offers** (for example, 20% then 10% off against 30% off at once) and ask the student to choose the better deal.
 
@@ -139,7 +144,7 @@ Augustos covers math from 6º ano to the 3ª série do Ensino Médio (the ENEM y
 ### 11. Looks and language
 
 - **Three comic themes:** Comic, Graffiti and Night (dark). The background is a favela drawn in code, so it uses no mobile data. Animation stops when the phone asks for reduced motion.
-- **Portuguese or English** with one tap, on every screen.
+- **Portuguese or English** with one tap, on every screen. An open AI lesson reloads in the new language; switching back shows the first one again without a new request.
 
 ## How the AI is kept safe
 

@@ -50,6 +50,7 @@ Map<String, Object?> planToJson(StudyPlan p) => {
       'skipIntro': p.skippedIntro,
       'gaps': [for (final t in p.gaps) t.name],
       'done': p.done,
+      'opened': p.opened,
     };
 
 StudyPlan planFromJson(Map<String, dynamic> j) {
@@ -62,6 +63,7 @@ StudyPlan planFromJson(Map<String, dynamic> j) {
     gaps: [for (final t in (j['gaps'] as List?) ?? const []) Topic.values.byName(t as String)],
   );
   plan.done = (j['done'] as int).clamp(0, plan.sessions.length);
+  plan.opened = (j['opened'] as int? ?? plan.done - 1).clamp(-1, plan.sessions.length);
   return plan;
 }
 
