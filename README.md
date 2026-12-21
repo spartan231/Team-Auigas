@@ -1,72 +1,204 @@
 # Augustos
 
-> **Elevator pitch:** A free study buddy for Brazilian students and the parents who help them: quick starting-point quizzes, math practice and curriculum-based AI lessons, on the phone they already have.
+A free study app for students in Brazil and the parents who help them: a quick starting-point quiz, math practice with hints, and short AI lessons based on Brazil's national curriculum (BNCC). It runs on the phone a family already has. Augustos is also the name of the eagle mascot.
 
-Augustos is also the name of the eagle mascot. Full context: [docs/context.md](docs/context.md). Sourced data: [docs/evidence.md](docs/evidence.md).
+This README is for a new developer or a community partner who wants to understand the project and keep it going.
 
-## About the project
+## Team
 
-### Inspiration
+| Person | Role |
+|---|---|
+| Howard | Backend: AI lesson server and app logic |
+| Kyra | Backend: curriculum data, lesson checks and quality |
+| Pedro | Frontend: screens and design |
+| Dani | Frontend: screens and design |
 
-It started in a barbershop. Fernando has lived and worked in his São Paulo community for 17 years. We asked him about school, and he told us that out of 10 kids, only two or three break through. (We paraphrase him from our field notes.)
+In the field interview, Pedro asked the questions, Dani took photos and Kyra took notes.
 
-That was his impression, so we checked the data. In 2023, only 5.2% of students finishing high school in Brazil had adequate math learning (Saeb 2023). He also told us that parents have to be part of the solution, and that price and usage limits keep people away from AI.
+## The problem
 
-### What it does
+**Where:** Recanto dos Humildes, a low-income neighborhood in the Perus district on the northern edge of São Paulo.
 
-Augustos is a study app for students from 6th grade to the end of high school, and for their parents.
+**What we heard:** we interviewed Fernando, a barbershop owner who has lived and worked in the community for 17 years. His words below are paraphrased from our field notes, not exact quotes.
 
-- **Students** find their starting point in math or science with 6 questions, no grade and no timer. They see where they need help, get a study plan that becomes their learning trail, and practice percentages with hints before answers.
-- **Parents** follow up to five children and get short lessons that help them teach at home. A child who studies on their own phone can share progress with a QR code.
-- **AI lessons** are based on skills from Brazil's national curriculum (BNCC).
-- **Every question, answer and lesson can be read aloud**, using the phone's own voice, for anyone who finds reading hard.
-- **It works in Portuguese and English.** Starting points and practice work without an AI connection. If the AI is unavailable, parents get a built-in lesson.
-- **Privacy:** the account stays on the phone. An AI lesson request sends the topic, grade, time and language, but never the child's name or results.
+- School feels "very far away and detached" from the community. Out of 10 kids, he said, 2 or 3 break through. The rest don't.
+- Parents have to be part of it: school and family together.
+- AI could help, but price, usage limits and not knowing how to use it keep people away. "It would serve the community better if it were more accessible and cheaper."
 
-### How we built it
+**What the data says:**
 
-- **App:** Flutter and Dart.
-- **AI lessons:** a small Python server that calls the Claude API, with Supabase as an optional database for curriculum skills and saved lessons.
-- **Checks:** our code recalculates the math in each lesson, then a second AI call looks for wrong rules. A lesson that fails is rewritten once. If it fails again, it isn't shown.
-- **Design:** a comic-book look across the whole app, with our characters José, Maria and Augustos the eagle, three themes, and a favela scene drawn in code, so there is no video to download.
+- In 2023, only 5.2% of students finishing high school in Brazil had adequate learning in math (Saeb 2023).
+- 87% of internet users in classes D and E go online only by phone, and 16% of them used generative AI in the last 3 months, against 69% in class A (TIC Domicílios 2025, Cetic.br).
+- We could not find dropout or math results for the high schools in Perus itself (unverified data).
 
-We also used Claude Code to help write code, tests and documentation.
+**Who it affects:** students from 6th grade to the end of high school, and parents who want to help with homework but don't remember the math or can't pay a tutor.
 
-### Challenges we ran into
+More: field research in [docs/context.md](docs/context.md), sourced data in [docs/evidence.md](docs/evidence.md).
 
-**AI can get the numbers right and still teach the wrong rule.** All three lessons we scored in our first pilot failed our review. One said 20% is "slightly more than one fifth", when it is exactly one fifth. We tightened the instructions and added the second AI check. In the rerun, all three passed our accuracy rubric, although one still missed content we had asked for: comparing two discount offers. We added that rule and confirmed it in a live run. That scoring was AI-assisted, and a teacher's review is still to come.
+## What Augustos does
 
-We also had to help parents follow a child's progress without collecting children's data online, and design for both 11- and 18-year-olds.
+- **Students** take a 6-question starting point in math or science, with no grade and no timer. They see what they're strong in and what needs help, build a study plan that shows up as a trail, and practice percentages with a hint before the answer.
+- **Parents** follow up to five children on one phone and get short lessons that help them teach at home. A child with their own phone can send their progress to a parent with a QR code.
+- **AI lessons** are written by Claude from BNCC skills, then checked before anyone sees them.
+- **Everything can be read aloud** with the phone's own voice, in Portuguese or English.
+- **Privacy:** the account stays on the phone. There is no online account, and no child's name or results ever leave the phone.
 
-### Accomplishments that we're proud of
+**Main working feature:** the starting point that leads into percentage practice. It works fully offline, with no server and no AI, so it can be shown live anywhere. With the lesson server running, the AI lessons work too and are part of the live demo.
 
-- A working app, not just a mockup.
-- Starting from a real conversation, then checking it against public data.
-- Catching our AI's mistakes and turning them into automated tests.
-- Giving parents their own place in the app.
+The full feature list is in [Feature details](#feature-details) below. A timed 5-minute demo script is in [docs/demo_walkthrough.md](docs/demo_walkthrough.md).
 
-### What we learned
+## How to run it
 
-- Listen first. One conversation changed what we thought the problem was.
-- A correct answer is not the same as a good explanation.
-- "Free" is not enough. An app also has to be simple, private and light on data.
-- One interview is a starting point, not proof. We need to hear from more people.
+### 1. Get the tools
 
-### What's next for Augustos
+- [Flutter SDK](https://docs.flutter.dev/get-started/install), stable channel (the app needs Dart 3.14 or newer; we built with Flutter 3.50). The team keeps a copy in `flutter/`, which is not committed.
+- Android Studio with an Android emulator, or an Android phone with USB debugging on. Chrome also works.
+- Python 3, only if you want AI lessons.
 
-- Test it with students, parents and teachers in the community.
-- Have teachers review the AI lessons and the science questions.
-- Add more subjects and practice topics (Portuguese has no starting point yet).
-- Finish exam generation, so students can make full practice exams.
-- Host the AI server and find a way to keep it free for families.
+```bash
+git clone https://github.com/spartan231/Team-Auigas.git
+cd Team-Auigas
+```
 
-## Main features
+### 2. Run the app (no AI)
 
-Augustos covers math from 6º ano to the 3ª série do Ensino Médio (the ENEM year), with a science starting point for the same grades. Everything except the AI lessons works offline, and everything a person enters stays on their phone.
+Everything except AI lessons works this way.
 
-**Kept simple on purpose.** The student home has only five things: **Practice now**, **My starting point**, **My study plan**, **Make a lesson with AI** and, on a student's own phone, **Share with my parent**. Every lesson, starting point and practice round ends with **Finish · back to home**, so a student is never left on a screen with nowhere obvious to go.
+```bash
+cd flutter_application_1
+flutter pub get
+flutter run
+```
 
-**In progress:** letting students generate full practice exams. It isn't in the app yet.
+Pick a device when Flutter asks. Create an account in the app: it lives only on that phone or browser.
+
+### 3. Add AI lessons (optional)
+
+The AI lessons need the small Python server in `server/`. It calls the Claude API, which is paid, so set a monthly spending limit in the Claude Console first.
+
+1. Set up the server once:
+
+   ```bash
+   python3 -m venv server/.venv
+   server/.venv/bin/pip install -r server/requirements.txt -r server/requirements-dev.txt
+   ```
+
+2. Sign in to the Claude API with Anthropic's CLI (`ant auth login`), or set `ANTHROPIC_API_KEY` in your shell. Details: [server/README.md](server/README.md). Never put a key in the app, in this repo or in a chat.
+3. Start the server:
+
+   ```bash
+   server/.venv/bin/python server/app.py --port 8787
+   ```
+
+4. In another terminal, run the app pointing at it:
+
+   ```bash
+   cd flutter_application_1
+   flutter run --dart-define=LESSON_SERVER=http://10.0.2.2:8787
+   ```
+
+   `10.0.2.2` is how the Android emulator reaches your computer. In Chrome, use `http://localhost:8787`. On a real phone on the same wifi, start the server with `--host 0.0.0.0` and use your computer's wifi address.
+
+Supabase is optional. Without it, the server uses `server/data/curriculum.json` and keeps lessons in memory. Setup is in [server/README.md](server/README.md).
+
+### 4. Build to share
+
+**Web**, served from your computer:
+
+```bash
+cd flutter_application_1
+flutter build web --dart-define=LESSON_SERVER=http://localhost:8787
+python3 -m http.server 8765 --directory build/web
+```
+
+Then open `http://localhost:8765`.
+
+**Android APK:**
+
+```bash
+cd flutter_application_1
+flutter build apk --release --split-per-abi
+```
+
+The files are in `build/app/outputs/flutter-apk/`. Most phones need the `arm64-v8a` one. This build is signed with the debug key, which is fine for testing but not for the Play Store.
+
+### 5. Test
+
+```bash
+cd flutter_application_1
+flutter analyze
+flutter test
+```
+
+```bash
+server/.venv/bin/python -m pytest server -q
+```
+
+The server tests use a fake Claude client, so they cost nothing.
+
+## AI tools, libraries, APIs and data
+
+| What | Used for | Why we picked it |
+|---|---|---|
+| Claude API (`claude-opus-5-5`, Anthropic Python SDK) | Writing AI lessons, and a second call that reviews each lesson's rules | Strong Brazilian Portuguese and reasoning. The key stays on the server. |
+| Our own checking code (Python) | Recomputes every number in a lesson and checks the quick-check choices | AI can get a rule wrong even when the numbers look right |
+| Flutter and Dart | The app, for Android and the web | One codebase, runs on cheap Android phones |
+| `flutter_tts` | Read aloud | Uses the phone's own voice, so no data and no audio sent anywhere |
+| `shared_preferences`, `crypto` | Saving everything on the phone; hashing the password (PBKDF2) | No online account needed |
+| `qr_flutter`, `mobile_scanner` | Sharing a child's progress by QR code | Works phone to phone, no server |
+| `http` | Asking the lesson server for a lesson | |
+| `flutter_svg` | Drawings and characters | Small files instead of images or video |
+| Supabase (optional) | Curriculum table that Kyra edits, and a cache so each lesson is paid for once | Free tier; only the server talks to it |
+| BNCC (MEC) | The skills each question and lesson is tied to | Brazil's national curriculum |
+| ENEM reference framework (INEP) | High-school question style | The exam students prepare for |
+| SSP-SP crime data for Perus | The earlier safety assistant (see below) | Official source |
+| Claude Code | Helped write code, tests and docs | |
+
+Licensing notes for the curriculum sources: [docs/curriculum_licensing.md](docs/curriculum_licensing.md).
+
+## What works, what's limited, what's planned
+
+**Works now**
+
+- Sign-up, the starting point (math and science), percentage practice with hints and badges, the study plan and trail, read aloud, Portuguese and English, the parent portal, and QR sharing. All of this is offline.
+- AI lessons for students and parents, when the lesson server is running. Each one is checked by code and by a second AI call, and a lesson that fails twice is not shown.
+- 107 app tests and the server tests pass.
+
+**Limited or simulated for the demo**
+
+- The lesson server runs on a laptop. It is not hosted, so AI lessons work only where that server can be reached.
+- Parent and child are linked by a QR code that the child shares again after more work. There is no live sync.
+- Our lesson quality scores were done with AI help. No teacher has reviewed the lessons or the science questions yet.
+- The earlier safety assistant (answers from official Perus crime data, with voice input) is still in the code (`lib/assistant.dart`, `lib/safety_data.dart`) but is not on any screen. The app now shows only the emergency numbers: 190, 192 and 188. The `speech_to_text` package is used only by that screen.
+
+**Planned**
+
+- Students generating full practice exams (in progress, not in the app yet).
+- More subjects and practice topics. Portuguese has no starting point yet.
+- Hosting the lesson server and finding a way to keep it free for families.
+
+## Known limitations
+
+- **Release builds can't reach an `http://` server.** Android blocks plain `http` in release builds, so the APK shows the built-in lessons instead of AI lessons. Use a debug build, or put the server behind `https://`.
+- **Data lives on one phone.** Uninstalling the app or clearing the browser erases the account and progress. There is no backup. A forgotten password means deleting the data on that phone and starting over.
+- **Math practice covers only percentages.** The starting point covers more areas than the practice does.
+- **One interview.** The problem comes from one conversation, checked against public data. We have not yet tested with students, parents or teachers from the community.
+- **AI cost.** Every new AI lesson is a paid call. The cache helps, but someone has to pay for the server.
+- **Curriculum licensing is not settled.** Our BNCC summaries are written in our own words, and no source is cleared for copying word for word.
+
+## Next steps for anyone continuing
+
+1. Run it first: follow [How to run it](#how-to-run-it), then the demo in [docs/demo_walkthrough.md](docs/demo_walkthrough.md).
+2. Test it with a few students and parents in Recanto dos Humildes, and write down what confuses them.
+3. Ask a math teacher and a science teacher to review the AI lessons and the science questions. Reviews so far: [docs/lesson_plan_review.md](docs/lesson_plan_review.md).
+4. Host the lesson server on `https` with a spending limit, so the APK can use AI lessons.
+5. Add practice for more math skills, starting with fractions, which the starting point already checks.
+6. Finish exam generation, with the same two checks as the lessons.
+7. Decide whether to bring back the safety assistant or remove its code.
+
+## Feature details
+
+Everything except AI lessons works offline, and everything a person enters stays on their phone. The student home has only five buttons: **Practice now**, **My starting point**, **My study plan**, **Make a lesson with AI** and, on a student's own phone, **Share with my parent**.
 
 ### 1. Sign-up and sign-in (everyone)
 
@@ -170,48 +302,4 @@ More: [docs/ai_safety_and_messages.md](docs/ai_safety_and_messages.md), [docs/le
 | `server/` | Python lesson-plan server (Claude API, optional Supabase). Setup: [server/README.md](server/README.md). |
 | `server/data/curriculum.json` | BNCC skill summaries the lessons are grounded in. |
 | `docs/` | Research, evidence, curriculum notes, pilot reports and pitch materials. |
-| `data/`, `scripts/` | Public safety data for Perus and the script that fetches it. |
-
-## Run it
-
-You need the [Flutter SDK](https://docs.flutter.dev/get-started/install). The team keeps a local copy in `flutter/`, which is not committed.
-
-**App only (no AI lessons):**
-
-```bash
-cd flutter_application_1
-flutter run
-```
-
-**With AI lessons:** set up and start the server first ([server/README.md](server/README.md)), then point the app at it:
-
-```bash
-server/.venv/bin/python server/app.py --port 8787
-```
-
-```bash
-cd flutter_application_1
-flutter run --dart-define=LESSON_SERVER=http://10.0.2.2:8787
-```
-
-`10.0.2.2` is how the Android emulator reaches your computer. On a real phone on the same wifi, start the server with `--host 0.0.0.0` and use your computer's wifi address instead.
-
-Never put an API key in the app, in this repo or in chat. The server reads it from your own sign-in or from `server/.env`, which is not committed.
-
-## Test
-
-```bash
-cd flutter_application_1
-flutter analyze
-flutter test
-```
-
-```bash
-server/.venv/bin/python -m pytest server -q
-```
-
-The server tests use a fake Claude client, so they cost nothing.
-
-## Team
-
-Howard, Kyra (curriculum and quality), Pedro (UI), Dani and Marcus. Field interview roles: Pedro asked the questions, Dani took photos, Marcus observed and Kyra took notes.
+| `data/`, `scripts/` | Official crime counts for Perus (SSP-SP) and the script that fetches them. Used by the earlier safety assistant, which is no longer on any screen. |
