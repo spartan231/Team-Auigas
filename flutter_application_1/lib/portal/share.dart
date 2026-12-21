@@ -17,6 +17,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../app_scope.dart';
 import '../practice.dart';
 import 'account.dart';
+import 'ai_plan.dart' show gradeLabel;
 import 'checkins.dart';
 import 'plan.dart';
 import 'ui.dart';
@@ -229,6 +230,9 @@ class _UpdateFromChildState extends State<UpdateFromChild> {
   bool camera = false, done = false;
   String? problem;
 
+  /// A code whose grade differs from the profile's, waiting for a second tap.
+  String? gradeCheck;
+
   @override
   void dispose() {
     text.dispose();
@@ -244,9 +248,20 @@ class _UpdateFromChildState extends State<UpdateFromChild> {
           'That isn’t an $brandName code. Ask your child to open “Share with my parent”.'));
       return;
     }
-    done = true;
     final a = account.value!;
     final kid = a.kids[widget.kid];
+    // A different grade may mean another child's code: ask once before using it.
+    if (s.grade != kid.grade && gradeCheck != raw.trim()) {
+      setState(() {
+        gradeCheck = raw.trim();
+        problem = context.tr(
+            'Este código é de alguém do ${gradeLabel(s.grade, false)}, mas ${kid.name} está no ${gradeLabel(kid.grade, false)}. Se for mesmo de ${kid.name}, toque em “Usar este código” de novo: a série de ${kid.name} passa a ser ${gradeLabel(s.grade, false)}.',
+            'This code is from someone in ${gradeLabel(s.grade, true)}, but ${kid.name} is in ${gradeLabel(kid.grade, true)}. If it really is ${kid.name}’s, tap “Use this code” again: ${kid.name}’s grade becomes ${gradeLabel(s.grade, true)}.');
+      });
+      return;
+    }
+    done = true;
+    kid.grade = s.grade; // the child's own phone knows their grade
     kid.shared = s.toJson();
     account.changed();
     portalNote(context, 'Atualizado com o celular de ${kid.name}.', 'Updated from ${kid.name}’s phone.');

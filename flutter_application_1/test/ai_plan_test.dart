@@ -115,8 +115,9 @@ void main() {
     await tester.tap(find.text('Frações'));
     await tester.pumpAndSettle();
     expect(find.text('Matemática · Frações'), findsOneWidget);
-    // Another topic: the AI is the main action, the percentages lesson the backup.
-    expect(find.text('Aula pronta de porcentagens · 15 min'), findsOneWidget);
+    // One button: with the lesson server, it asks the AI.
+    expect(find.text('Aula pronta de porcentagens · 15 min'), findsNothing);
+    expect(find.byKey(const Key('plan-generate')), findsNothing);
 
     await tester.tap(find.byKey(const Key('plan-ai')));
     await tester.pump();

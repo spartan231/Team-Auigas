@@ -20,6 +20,18 @@ import 'ui.dart';
 /// The active child's nickname, or the sample child's.
 String kidName() => currentKid()?.name ?? 'Lia';
 
+/// What the child's own phone last shared with this phone, if anything.
+ShareSummary? sharedOf(Kid kid) {
+  try {
+    return kid.shared == null ? null : ShareSummary.fromJson(kid.shared!);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// True when nothing for [kid] was done on this (the parent's) phone.
+bool _nothingHere(Kid kid) => kid.progress.sessions.isEmpty && kid.plan == null && kid.results == null;
+
 class ParentOverview extends StatelessWidget {
   const ParentOverview({super.key});
 
@@ -71,7 +83,7 @@ class ParentOverview extends StatelessWidget {
             icon: Ic.bookMint,
             primary: false,
             onTap: () => isRoot
-                ? pushPortal(context, const StudentHome())
+                ? pushPortal(context, const StudentHome(), settings: const RouteSettings(name: homeRoute))
                 : Navigator.of(context).maybePop()),
       ],
       children: [
@@ -101,7 +113,8 @@ class ParentOverview extends StatelessWidget {
           icon: Ic.rightParent,
         ),
         if (kid != null) _KidDiagnostic(kid: kid, index: kids.indexOf(kid)),
-        if (kid != null) ..._kidWork(context, kid, topic),
+        // A child who studies on their own phone: one picture, from their code.
+        if (kid != null && (sharedOf(kid) == null || !_nothingHere(kid))) ..._kidWork(context, kid, topic),
         if (kid != null) ..._fromOwnPhone(context, kid, kids.indexOf(kid), topic) else ...[
           Gap(6, [
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -136,8 +149,11 @@ class ParentOverview extends StatelessWidget {
             kid == null
                 ? context.tr('Somente responsáveis vinculados podem ver o progresso.',
                     'Only linked caregivers can view progress.')
-                : context.tr('Mostra o que ${kid.name} fez neste celular. Nada sai do aparelho.',
-                    'Shows what ${kid.name} did on this phone. Nothing leaves the device.'),
+                : sharedOf(kid) != null
+                    ? context.tr('Mostra o que ${kid.name} fez neste celular e o último código do celular de ${kid.name}. Nada vai para a internet.',
+                        'Shows what ${kid.name} did on this phone and the last code from ${kid.name}’s phone. Nothing goes online.')
+                    : context.tr('Mostra o que ${kid.name} fez neste celular. Nada sai do aparelho.',
+                        'Shows what ${kid.name} did on this phone. Nothing leaves the device.'),
             icon: Ic.lock,
             small: true),
         if (isRoot) const SignOutLink(),
@@ -250,7 +266,8 @@ List<Widget> _fromOwnPhone(BuildContext context, Kid kid, int index,
     ];
   }
   final weak = s.weakest;
-  final help = strengths(s.checkin).help;
+  // With no starting point done here, the card at the top already shows this one.
+  final help = kid.results == null ? const <TopicResult>[] : strengths(s.checkin).help;
   final plan = s.plan;
   return [
     Gap(6, [
@@ -297,7 +314,9 @@ class _KidDiagnostic extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final results = kid.results;
+    final shared = sharedOf(kid)?.checkin.where((r) => r.answered > 0).toList();
+    final fromPhone = kid.results == null && shared != null && shared.isNotEmpty;
+    final results = fromPhone ? shared : kid.results;
     void take() => pushPortal(context, CheckinStart(kid: index));
     if (results == null) {
       return InfoCard(
@@ -321,7 +340,10 @@ class _KidDiagnostic extends StatelessWidget {
         rs.isEmpty ? '—' : rs.map((r) => topicName(context, r.topic)).join(' · ');
     return InfoCard(
       key: const Key('parent-diagnostic'),
-      eyebrow: context.tr('PONTO DE PARTIDA DE ${kid.name.toUpperCase()}', '${kid.name.toUpperCase()}’S STARTING POINT'),
+      eyebrow: fromPhone
+          ? context.tr('PONTO DE PARTIDA · DO CELULAR DE ${kid.name.toUpperCase()}',
+              'STARTING POINT · FROM ${kid.name.toUpperCase()}’S PHONE')
+          : context.tr('PONTO DE PARTIDA DE ${kid.name.toUpperCase()}', '${kid.name.toUpperCase()}’S STARTING POINT'),
       radius: 13,
       children: [
         Text(context.tr('Forte em', 'Strong in'), style: ts(11, 15, b, p.mintText)),
@@ -368,6 +390,22 @@ class ProgressByTopic extends StatelessWidget {
               r.right == r.answered
                   ? context.tr('Acertou tudo o que respondeu.', 'Got everything answered right.')
                   : context.tr('Vale revisar este tema.', 'Worth reviewing this area.')),
+      // What the child's own phone shared.
+      if (sharedOf(kid) case final s?) ...[
+        for (final e in s.skills.entries)
+          card(context.tr('DO CELULAR DE ${kid.name.toUpperCase()} · PRÁTICA', 'FROM ${kid.name.toUpperCase()}’S PHONE · PRACTICE'),
+              skill(e.key), e.value[0], e.value[0] + e.value[1] + e.value[2],
+              context.tr('${e.value[0]} de primeira · ${e.value[1]} com dica · ${e.value[2]} ainda não',
+                  '${e.value[0]} first try · ${e.value[1]} with a hint · ${e.value[2]} not yet')),
+        if (kid.results == null)
+          for (final r in s.checkin)
+            if (r.answered > 0)
+              card(context.tr('DO CELULAR DE ${kid.name.toUpperCase()} · PONTO DE PARTIDA', 'FROM ${kid.name.toUpperCase()}’S PHONE · STARTING POINT'),
+                  topicName(context, r.topic), r.right, r.answered,
+                  r.right == r.answered
+                      ? context.tr('Acertou tudo o que respondeu.', 'Got everything answered right.')
+                      : context.tr('Vale revisar este tema.', 'Worth reviewing this area.')),
+      ],
     ];
     return PortalPage(
       gap: 13,
@@ -378,7 +416,9 @@ class ProgressByTopic extends StatelessWidget {
       ],
       children: [
         PageIntro(
-          eyebrow: context.tr('${kid.name.toUpperCase()} · NESTE CELULAR', '${kid.name.toUpperCase()} · ON THIS PHONE'),
+          eyebrow: sharedOf(kid) == null
+              ? context.tr('${kid.name.toUpperCase()} · NESTE CELULAR', '${kid.name.toUpperCase()} · ON THIS PHONE')
+              : context.tr('${kid.name.toUpperCase()} · AQUI E NO CELULAR DE ${kid.name.toUpperCase()}', '${kid.name.toUpperCase()} · HERE AND ON ${kid.name.toUpperCase()}’S PHONE'),
           title: context.tr('Progresso por tema', 'Progress by topic'),
           subtitle: context.tr('O que ${kid.name} já praticou e o que vale revisar.',
               'What ${kid.name} practiced and what to review.'),
@@ -518,31 +558,20 @@ class _PlanLessonState extends State<PlanLesson> {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    // With another topic picked, the AI plan is the main action and the
-    // ready-made percentages lesson becomes the backup.
-    final aiFirst = lessonServer.isNotEmpty && !topic.isPercentages;
-    final offline = PButton(
-        !topic.isPercentages
-            ? context.tr('Aula pronta de porcentagens · $minutes min',
-                'Ready-made percentages lesson · $minutes min')
-            : minutes == 15
-                ? context.tr('Gerar aula de 15 min', 'Generate 15-minute lesson')
-                : context.tr('Gerar aula de $minutes min', 'Generate $minutes-minute lesson'),
-        key: const Key('plan-generate'),
-        icon: aiFirst ? Ic.clockMint : Ic.arrow,
-        primary: !aiFirst,
-        onTap: () => pushPortal(context, HomeLesson(minutes: minutes)));
-    final ai = PButton(context.tr('Gerar com IA (BNCC)', 'Generate with AI (BNCC)'),
-        key: const Key('plan-ai'),
-        icon: aiFirst ? Ic.arrow : Ic.starSmall,
-        primary: aiFirst,
-        onTap: () => pushPortal(context, AiLesson(minutes: minutes, grade: grade, topic: topic)));
+    // One button. With the lesson server, the AI writes the lesson (and offers
+    // the ready-made one if it can't). Without it, the ready-made lesson opens.
+    final ai = lessonServer.isNotEmpty;
     return PortalPage(
       gap: 13,
       actions: [
-        if (aiFirst) ai,
-        offline,
-        if (lessonServer.isNotEmpty && !aiFirst) ai,
+        PButton(context.tr('Criar a aula de $minutes min', 'Create the $minutes-minute lesson'),
+            key: Key(ai ? 'plan-ai' : 'plan-generate'),
+            icon: Ic.arrow,
+            onTap: () => pushPortal(
+                context,
+                ai
+                    ? AiLesson(minutes: minutes, grade: grade, topic: topic)
+                    : HomeLesson(minutes: minutes))),
       ],
       children: [
         PageIntro(
@@ -744,6 +773,8 @@ class HomeLesson extends StatelessWidget {
     return PortalPage(
       gap: 13,
       actions: [
+        PButton(context.tr('Terminar · voltar ao início', 'Finish · back to home'),
+            key: const Key('home-lesson-finish'), icon: Ic.arrow, onTap: () => goHome(context)),
         PButton(context.tr('Ajustar tempo ou tema', 'Change time or topic'),
             icon: Ic.clockMint,
             primary: false,

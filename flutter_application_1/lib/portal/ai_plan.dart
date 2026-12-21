@@ -11,7 +11,7 @@ import 'account.dart' show currentKid;
 import 'checkins.dart' show aiTopicFor;
 import 'lessons.dart' show DiscountLesson;
 import 'parent.dart';
-import 'plan.dart' show helpTopics, lastCheckin;
+import 'plan.dart' show finishLesson, helpTopics, lastCheckin;
 import 'read_aloud.dart';
 import 'ui.dart';
 
@@ -345,6 +345,8 @@ class _AiLessonState extends State<AiLesson> {
     return PortalPage(
       gap: 13,
       actions: [
+        PButton(context.tr('Terminar · voltar ao início', 'Finish · back to home'),
+            key: const Key('ai-finish'), icon: Ic.arrow, onTap: () => finishLesson(context)),
         PButton(context.tr('Ajustar tempo ou tema', 'Change time or topic'),
             icon: Ic.clockMint, primary: false, onTap: () => Navigator.of(context).maybePop()),
       ],

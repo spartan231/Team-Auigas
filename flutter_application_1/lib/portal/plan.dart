@@ -266,20 +266,24 @@ final ValueNotifier<StudyPlan?> myPlan = ValueNotifier<StudyPlan?>(null);
 /// Last check-in results, so a new plan can skip what the learner knows.
 final ValueNotifier<List<TopicResult>?> lastCheckin = ValueNotifier<List<TopicResult>?>(null);
 
-void openPlanStep(BuildContext context, PlanStep s) {
+/// Route name of a lesson opened as today's plan day; its arguments are the day.
+const planDayRoute = 'plan-day';
+
+/// Opens a plan step. With [day] set to today's day, finishing it marks the day done.
+void openPlanStep(BuildContext context, PlanStep s, {int? day}) {
+  final settings = day == null ? null : RouteSettings(name: planDayRoute, arguments: day);
+  void push(Widget page) => pushPortal(context, page, settings: settings);
   if (s.byAi) {
-    pushPortal(context,
-        AiLesson(minutes: s.minutes, grade: currentGrade(), topic: s.ai!, audience: 'student'));
+    push(AiLesson(minutes: s.minutes, grade: currentGrade(), topic: s.ai!, audience: 'student'));
     return;
   }
   switch (s.open) {
     case PlanOpen.discountLesson:
-      pushPortal(context, const DiscountLesson());
+      push(const DiscountLesson());
     case PlanOpen.waterLesson:
-      pushPortal(context, const WaterLesson());
+      push(const WaterLesson());
     case PlanOpen.discountPractice:
-      pushPortal(
-          context,
+      push(
           PracticeQuestionScreen(
             questions: discountSet(5),
             titlePt: 'Meu plano · prática',
@@ -288,8 +292,7 @@ void openPlanStep(BuildContext context, PlanStep s) {
             subtitleEn: 'Discounts and prices',
           ));
     case PlanOpen.waterPractice:
-      pushPortal(
-          context,
+      push(
           PracticeQuestionScreen(
             questions: waterQuestions,
             titlePt: 'Meu plano · prática',
@@ -303,6 +306,20 @@ void openPlanStep(BuildContext context, PlanStep s) {
       portalNote(context, 'Esta aula ainda não está no app. Siga para a próxima etapa.',
           'This lesson is not in the app yet. Move on to the next step.');
   }
+}
+
+/// "Finish": a lesson or practice opened as today's plan day marks that day
+/// done, then the student goes back to the main page.
+void finishLesson(BuildContext context) {
+  final route = ModalRoute.of(context)?.settings;
+  final plan = myPlan.value;
+  if (route?.name == planDayRoute && plan != null && route!.arguments == plan.done &&
+      plan.done < plan.sessions.length) {
+    plan.done++;
+    myPlan.value = null; // save it
+    myPlan.value = plan;
+  }
+  goHome(context);
 }
 
 class PlanMaker extends StatefulWidget {
@@ -484,14 +501,8 @@ class PlanView extends StatelessWidget {
                 Tap(
                   key: Key('plan-step-${step.titleEn}'),
                   label: context.tr(step.titlePt, step.titleEn),
-                  onTap: () {
-                    if (saved && i == plan.done && !plan.todayOpened) {
-                      plan.opened = i;
-                      myPlan.value = null; // save it, and unlock "Mark day as done"
-                      myPlan.value = plan;
-                    }
-                    openPlanStep(context, step);
-                  },
+                  // Today's lesson, once finished, marks the day done.
+                  onTap: () => openPlanStep(context, step, day: saved && i == plan.done ? i : null),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Text(
@@ -517,27 +528,17 @@ class PlanView extends StatelessWidget {
               onTap: () {
                 myPlan.value = plan;
                 portalNote(context, 'Plano salvo neste aparelho.', 'Plan saved on this device.');
-                // Back to where the learner started: past this screen and the maker.
-                Navigator.of(context)
-                  ..pop()
-                  ..pop();
+                goHome(context);
               })
         else ...[
           PButton(
               plan.done >= plan.sessions.length
                   ? context.tr('Plano concluído!', 'Plan complete!')
-                  : plan.todayOpened
-                      ? context.tr('Marcar dia ${plan.done + 1} como feito', 'Mark day ${plan.done + 1} as done')
-                      : context.tr('Abra a aula do dia ${plan.done + 1} primeiro', 'Open day ${plan.done + 1}’s lesson first'),
+                  : context.tr('Começar a aula do dia ${plan.done + 1}', 'Start day ${plan.done + 1}’s lesson'),
               key: const Key('plan-done'),
-              icon: Ic.check,
-              onTap: plan.done < plan.sessions.length && plan.todayOpened
-                  ? () {
-                      plan.done++;
-                      myPlan.value = null;
-                      myPlan.value = plan;
-                      Navigator.of(context).pop();
-                    }
+              icon: Ic.arrow,
+              onTap: plan.done < plan.sessions.length
+                  ? () => openPlanStep(context, plan.sessions[plan.done].steps.first, day: plan.done)
                   : null),
           PButton(context.tr('Fazer um plano novo', 'Make a new plan'),
               icon: Ic.routeMint,

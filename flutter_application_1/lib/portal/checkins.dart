@@ -283,8 +283,6 @@ class _CheckinStartState extends State<CheckinStart> {
           context.tr('Frações, porcentagens e problemas com preços', 'Fractions, percentages and price problems')),
       (context.tr('Ciências', 'Science'),
           context.tr('Matéria e energia, vida, Terra e Universo', 'Matter and energy, life, Earth and the universe')),
-      (context.tr('Português', 'Portuguese'),
-          context.tr('Ideia principal e evidências em textos', 'Main idea and evidence in texts')),
     ];
     return PortalPage(
       darkBack: true,
@@ -294,20 +292,8 @@ class _CheckinStartState extends State<CheckinStart> {
             key: const Key('checkin-start'),
             icon: Ic.arrow,
             vertical: 11,
-            onTap: () {
-              if (subject == 2) {
-                portalNote(context, 'Nesta versão, Português ainda não tem ponto de partida.',
-                    'In this version, Portuguese doesn’t have a starting point yet.');
-                return;
-              }
-              pushPortal(context,
-                  CheckinQuestion(grade: grade, kid: widget.kid, science: subject == 1));
-            }),
-        PButton(context.tr('Ir direto para as trilhas', 'Go straight to roadmaps'),
-            icon: Ic.bookMint,
-            primary: false,
-            vertical: 11,
-            onTap: () => pushPortal(context, const RoadmapsScreen())),
+            onTap: () => pushPortal(context,
+                CheckinQuestion(grade: grade, kid: widget.kid, science: subject == 1))),
       ],
       children: [
         PageIntro(
@@ -678,13 +664,12 @@ class CheckinResults extends StatelessWidget {
             icon: Ic.arrow,
             vertical: 11,
             onTap: () => pushPortal(context, lesson)),
-        PButton(context.tr('Ver minha trilha', 'View my trail'),
-            key: const Key('checkin-trail'),
+        PButton(context.tr('Voltar ao início', 'Back to home'),
+            key: const Key('checkin-home'),
             icon: Ic.bookMint,
             primary: false,
             vertical: 11,
-            onTap: () => pushPortal(
-                context, science ? const RoadmapsScreen() : const MyTrail())),
+            onTap: () => goHome(context)),
       ],
       children: [
         PageIntro(

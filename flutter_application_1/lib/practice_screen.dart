@@ -6,6 +6,7 @@ import 'practice.dart';
 import 'voice.dart';
 import 'portal/account.dart' show account, currentGrade, currentKid;
 import 'portal/ai_plan.dart' show gradeLabel;
+import 'portal/plan.dart' show finishLesson;
 import 'portal/read_aloud.dart';
 
 /// English on or off for the whole app. Shared with the portal's PT/EN
@@ -232,6 +233,7 @@ class _PracticeSessionState extends State<PracticeSession> {
       widget.progress.sessions.add(List.of(_answers));
       widget.progress.changed();
       Navigator.of(context).pushReplacement(MaterialPageRoute(
+        settings: ModalRoute.of(context)?.settings, // keeps "today's plan day"
         builder: (_) => PortalScope(
             child: ProgressScreen(progress: widget.progress, justFinished: true)),
       ));
@@ -387,9 +389,12 @@ class ProgressScreen extends StatelessWidget {
     final weak = progress.weakest();
     return PortalPage(
       actions: [
-        if (justFinished)
+        if (justFinished) ...[
+          PButton(context.tr('Terminar · voltar ao início', 'Finish · back to home'),
+              key: const Key('practice-home'), icon: Ic.arrow, onTap: () => finishLesson(context)),
           PButton(context.tr('Praticar de novo', 'Practice again'),
-              icon: Ic.arrow, onTap: () => Navigator.of(context).pop()),
+              icon: Ic.arrow, primary: false, onTap: () => Navigator.of(context).pop()),
+        ],
       ],
       children: [
         PageIntro(
