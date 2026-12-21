@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 /// ENEM-style percentage practice. Every question is built by code from a
 /// template and every answer is computed here, so no shown answer is guessed
 /// or AI-written. Works fully offline.
@@ -269,8 +271,15 @@ class Progress {
   /// Set by the app to save progress after each change. Null in tests.
   static void Function(Progress)? onChanged;
 
+  /// Ticks after any change, so screens that show practice (the home page)
+  /// refresh when the student comes back to them.
+  static final saved = ValueNotifier<int>(0);
+
   /// Call after adding a round or a flag.
-  void changed() => onChanged?.call(this);
+  void changed() {
+    onChanged?.call(this);
+    saved.value++;
+  }
 
   Map<String, Object?> toJson() => {
         'sessions': [

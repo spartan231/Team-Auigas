@@ -123,4 +123,72 @@ void main() {
     final back = Account.fromJson(account.value!.toJson());
     expect(ShareSummary.fromJson(back.kids[0].shared!).rounds, 1);
   });
+
+  testWidgets('a code from another grade is checked before it is used', (tester) async {
+    await phone(tester);
+    account.value = Account.create(username: 'ana', password: 'segredo1', role: Role.student, grade: 8);
+    final code = shareCode(ShareSummary.fromPhone(practiced()));
+    account.value = Account.create(
+        username: 'mae', password: 'segredo1', role: Role.parent, kids: [Kid('Ana', 7)]);
+    await tester.pumpWidget(app(const UpdateFromChild(kid: 0)));
+    await tester.enterText(find.byType(TextField), code);
+    await tester.tap(find.byKey(const Key('update-use')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('update-problem')), findsOneWidget);
+    expect(find.textContaining('8th grade'), findsOneWidget);
+    expect(account.value!.kids[0].shared, isNull);
+
+    await tester.tap(find.byKey(const Key('update-use'))); // yes, it's Ana's
+    await tester.pumpAndSettle();
+    expect(account.value!.kids[0].shared, isNotNull);
+    expect(account.value!.kids[0].grade, 8);
+  });
+
+  testWidgets('a child linked only by code shows as one picture, not as empty', (tester) async {
+    await phone(tester);
+    account.value = Account.create(username: 'ana', password: 'segredo1', role: Role.student);
+    lastCheckin.value = [TopicResult(Topic.fractions)..asked = 2..answered = 2..right = 0];
+    final code = shareCode(ShareSummary.fromPhone(practiced()));
+    lastCheckin.value = null;
+    account.value = Account.create(
+        username: 'mae', password: 'segredo1', role: Role.parent, kids: [Kid('Ana', 7)]);
+    account.value!.kids[0].shared = readShareCode(code)!.toJson();
+    await tester.pumpWidget(app(const ParentOverview()));
+    await tester.pumpAndSettle();
+
+    // Nothing was done on the parent's phone, so those empty boxes are gone.
+    expect(find.byKey(const Key('parent-no-practice')), findsNothing);
+    expect(find.byKey(const Key('parent-learning-empty')), findsNothing);
+    // The starting point comes from Ana's phone, shown once.
+    expect(find.text('STARTING POINT · FROM ANA’S PHONE'), findsOneWidget);
+    expect(find.textContaining('Fractions'), findsOneWidget);
+    expect(find.byKey(const Key('parent-shared')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('parent-progress')));
+    await tester.tap(find.byKey(const Key('parent-progress')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('progress-empty')), findsNothing);
+    expect(find.textContaining('FROM ANA’S PHONE'), findsWidgets);
+  });
+
+  testWidgets('a new code replaces the last one for that child only', (tester) async {
+    await phone(tester);
+    account.value = Account.create(username: 'ana', password: 'segredo1', role: Role.student);
+    final first = shareCode(ShareSummary.fromPhone(practiced(), now: DateTime(2026, 12, 19)));
+    final more = practiced()..sessions.add(practiced().sessions.first);
+    final second = shareCode(ShareSummary.fromPhone(more, now: DateTime(2026, 12, 20)));
+    account.value = Account.create(
+        username: 'mae', password: 'segredo1', role: Role.parent, kids: [Kid('Ana', 7), Kid('Leo', 7)]);
+
+    for (final code in [first, second]) {
+      await tester.pumpWidget(app(UpdateFromChild(kid: 0, key: ValueKey(code))));
+      await tester.enterText(find.byType(TextField), code);
+      await tester.tap(find.byKey(const Key('update-use')));
+      await tester.pumpAndSettle();
+    }
+    final shared = ShareSummary.fromJson(account.value!.kids[0].shared!);
+    expect(shared.rounds, 2); // the newer code, not both added up
+    expect(shared.made, '2026-12-20');
+    expect(account.value!.kids[1].shared, isNull);
+  });
 }

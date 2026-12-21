@@ -351,9 +351,7 @@ class _PlanTrail extends StatelessWidget {
               key: const Key('trail-continue'),
               icon: Ic.arrow,
               vertical: 11,
-              onTap: () => current.steps.length == 1
-                  ? openPlanStep(context, current.steps.first)
-                  : openPlan())
+              onTap: () => openPlanStep(context, current.steps.first, day: plan.done))
         else
           PButton(context.tr('Fazer um plano novo', 'Make a new plan'),
               key: const Key('trail-new-plan'),
@@ -494,11 +492,12 @@ class _Lesson extends StatelessWidget {
       gap: 13,
       actions: [
         PButton(primary, key: const Key('lesson-primary'), icon: Ic.arrow, vertical: 11, onTap: onPrimary),
-        PButton(context.tr('Voltar à trilha', 'Back to roadmap'),
+        PButton(context.tr('Terminar · voltar ao início', 'Finish · back to home'),
+            key: const Key('lesson-finish'),
             icon: Ic.routeMint,
             primary: false,
             vertical: 11,
-            onTap: () => Navigator.of(context).maybePop()),
+            onTap: () => finishLesson(context)),
       ],
       children: [
         PageIntro(eyebrow: eyebrow, title: title, subtitle: subtitle, titleSize: 26),
@@ -575,7 +574,8 @@ class DiscountLesson extends StatelessWidget {
           titleEn: 'Discounts and prices',
           subtitlePt: 'Aula 2 de 4 · prática',
           subtitleEn: 'Lesson 2 of 4 · practice',
-        ));
+        ),
+        settings: ModalRoute.of(context)?.settings); // finishing it can finish today's plan day
     return _Lesson(
       eyebrow: context.tr('MATEMÁTICA · 7º ANO · AULA 2 DE 4', 'MATH · 7TH GRADE · LESSON 2 OF 4'),
       title: context.tr('Descontos e preços', 'Discounts and prices'),
@@ -622,7 +622,8 @@ class WaterLesson extends StatelessWidget {
           titleEn: 'Where does the water go?',
           subtitlePt: 'Aula 2 de 3 · 3 perguntas',
           subtitleEn: 'Lesson 2 of 3 · 3 questions',
-        ));
+        ),
+        settings: ModalRoute.of(context)?.settings);
     return _Lesson(
       eyebrow: context.tr('CIÊNCIAS · 7º ANO · AULA 2 DE 3', 'SCIENCE · 7TH GRADE · LESSON 2 OF 3'),
       title: context.tr('Para onde vai a água?', 'Where does the water go?'),

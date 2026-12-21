@@ -191,7 +191,12 @@ void main() {
   testWidgets('home reaches every section without overflow', (tester) async {
     await phone(tester);
     await tester.pumpWidget(app(const StudentHome()));
-    for (final key in ['student-build', 'student-plan', 'student-setup', 'student-roadmaps', 'student-checkin', 'student-bank']) {
+    // Only the essentials are on the home page.
+    for (final gone in ['student-setup', 'student-roadmaps', 'student-bank']) {
+      expect(find.byKey(Key(gone)), findsNothing, reason: gone);
+    }
+    expect(find.text('Biblioteca'), findsNothing);
+    for (final key in ['student-build', 'student-checkin', 'student-plan']) {
       await tester.ensureVisible(find.byKey(Key(key)));
       await tester.tap(find.byKey(Key(key)));
       await tester.pumpAndSettle();

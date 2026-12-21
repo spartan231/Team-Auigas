@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_scope.dart';
 import '../assistant.dart';
-import '../practice.dart' show skillNamesPt, skillNamesEn;
+import '../practice.dart' show Progress, skillNamesPt, skillNamesEn;
 import '../practice_screen.dart';
 import 'account.dart';
 import 'ai_plan.dart' show gradeLabel, lessonServer;
@@ -26,10 +26,12 @@ final ValueNotifier<List<McQuestion>> savedQuestions =
 class StudentHome extends StatelessWidget {
   const StudentHome({super.key});
 
-  // Rebuilds when a parent switches child: the practice shown is that child's.
+  // Rebuilds when a parent switches child (the practice shown is that child's)
+  // and after a practice round, so the next step is up to date.
   @override
   Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: activeKid, builder: (context, _) => _home(context));
+      ListenableBuilder(
+          listenable: Listenable.merge([activeKid, Progress.saved]), builder: (context, _) => _home(context));
 
   Widget _home(BuildContext context) {
     final p = context.pal;
@@ -46,7 +48,8 @@ class StudentHome extends StatelessWidget {
               key: const Key('student-parent'),
               icon: Ic.users,
               primary: false,
-              onTap: () => pushPortal(context, const ParentOverview())),
+              onTap: () => pushPortal(context, const ParentOverview(),
+                  settings: const RouteSettings(name: homeRoute))),
       ],
       children: [
         PageIntro(
@@ -109,8 +112,42 @@ class StudentHome extends StatelessWidget {
             ]),
           ),
         ]),
-        Gap(7, [
-          SectionTitle(context.tr('Mais jeitos de estudar', 'More ways to study'), size: 14),
+        Gap(12, [
+          SectionTitle(context.tr('Mais jeitos de estudar', 'More ways to study'), size: 15),
+          ListCard(
+            key: const Key('student-checkin'),
+            icon: Ic.signal,
+            title: context.tr('Meu ponto de partida', 'My starting point'),
+            subtitle: context.tr('Descubra por onde começar, sem nota',
+                'Find where to start, without a grade'),
+            onTap: () => pushPortal(context, const CheckinStart()),
+          ),
+          ValueListenableBuilder<StudyPlan?>(
+            valueListenable: myPlan,
+            builder: (context, plan, _) => ListCard(
+              key: const Key('student-plan'),
+              icon: Ic.route,
+              title: context.tr('Meu plano de estudo', 'My study plan'),
+              subtitle: plan == null
+                  ? context.tr('Monte o seu: tema, tempo e dias', 'Make your own: topic, time and days')
+                  : plan.done >= plan.sessions.length
+                      ? context.tr('Plano concluído · monte outro', 'Plan complete · make another')
+                      : context.tr('Dia ${plan.done + 1} de ${plan.sessions.length} · continue',
+                          'Day ${plan.done + 1} of ${plan.sessions.length} · keep going'),
+              // With a plan, it opens as the trail: one stop per day.
+              onTap: () => pushPortal(context, plan == null ? const PlanMaker() : const MyTrail()),
+            ),
+          ),
+          if (lessonServer.isNotEmpty)
+            ListCard(
+              key: const Key('student-ai'),
+              icon: Ic.starSmall,
+              iconSize: 17,
+              title: context.tr('Crie sua aula com IA', 'Make a lesson with AI'),
+              subtitle: context.tr('Escolha o tema e o tempo; a IA escreve com base na BNCC',
+                  'Pick the topic and time; the AI writes it from the BNCC'),
+              onTap: () => pushPortal(context, const StudentAiLesson()),
+            ),
           if (a?.role == Role.student)
             ListCard(
               key: const Key('student-share'),
@@ -120,82 +157,6 @@ class StudentHome extends StatelessWidget {
                   'A QR code with your progress, no internet needed'),
               onTap: () => pushPortal(context, const ShareWithParent()),
             ),
-          ValueListenableBuilder<StudyPlan?>(
-            valueListenable: myPlan,
-            builder: (context, plan, _) => ListCard(
-              key: const Key('student-plan'),
-              icon: Ic.clockField,
-              title: context.tr('Meu plano de estudo', 'My study plan'),
-              subtitle: plan == null
-                  ? context.tr('Monte o seu: tema, tempo e dias', 'Make your own: topic, time and days')
-                  : plan.done >= plan.sessions.length
-                      ? context.tr('Plano concluído · monte outro', 'Plan complete · make another')
-                      : context.tr('Dia ${plan.done + 1} de ${plan.sessions.length} · continue',
-                          'Day ${plan.done + 1} of ${plan.sessions.length} · keep going'),
-              onTap: () => pushPortal(
-                  context, plan == null ? const PlanMaker() : PlanView(plan: plan, saved: true)),
-            ),
-          ),
-          if (lessonServer.isNotEmpty)
-            ListCard(
-              key: const Key('student-ai'),
-              icon: Ic.starSmall,
-              iconSize: 15,
-              title: context.tr('Crie sua aula com IA', 'Make a lesson with AI'),
-              subtitle: context.tr('Escolha o tema e o tempo; a IA escreve com base na BNCC',
-                  'Pick the topic and time; the AI writes it from the BNCC'),
-              onTap: () => pushPortal(context, const StudentAiLesson()),
-            ),
-          ListCard(
-            key: const Key('student-setup'),
-            icon: Ic.listMint,
-            iconSize: 17,
-            tileColor: p.mint,
-            title: context.tr('Montar uma prática', 'Build a practice set'),
-            subtitle: context.tr('Escolha a matéria e quantas questões',
-                'Choose the subject and how many questions'),
-            onTap: () => pushPortal(context, const PracticeSetup()),
-          ),
-          ListCard(
-            key: const Key('student-roadmaps'),
-            icon: Ic.route,
-            title: context.tr('Trilhas e planos de estudo', 'Roadmaps and lesson plans'),
-            subtitle: context.tr('Siga aulas por matéria, no seu ritmo',
-                'Follow lessons by subject at your own pace'),
-            onTap: () => pushPortal(context, const RoadmapsScreen()),
-          ),
-          ListCard(
-            key: const Key('student-checkin'),
-            icon: Ic.signal,
-            title: context.tr('Meu ponto de partida', 'My starting point'),
-            subtitle: context.tr('Descubra por onde começar, sem nota',
-                'Find where to start, without a grade'),
-            onTap: () => pushPortal(context, const CheckinStart()),
-          ),
-          ListCard(
-            key: const Key('student-bank'),
-            icon: Ic.list19,
-            iconSize: 19,
-            tile: 36,
-            radius: 14,
-            copyGap: 3,
-            title: context.tr('Banco de questões', 'Question bank'),
-            subtitle: context.tr('Salve questões e explore provas públicas',
-                'Save questions and explore public exams'),
-            onTap: () => pushPortal(context, const QuestionBank()),
-          ),
-          ListCard(
-            icon: Ic.book19,
-            iconSize: 19,
-            tile: 36,
-            radius: 14,
-            copyGap: 3,
-            title: context.tr('Biblioteca', 'Library'),
-            subtitle: context.tr('Leituras, atividades e materiais offline',
-                'Reading, activities and offline materials'),
-            onTap: () => portalNote(context, 'A biblioteca ainda não está pronta.',
-                'The library is not built yet.'),
-          ),
         ]),
         Gap(10, [
           Text(SafetyAssistant.emergencyLine, key: const Key('home-emergency'), style: ts(10, 14, md, p.muted)),
@@ -622,11 +583,12 @@ class _PracticeQuestionScreenState extends State<PracticeQuestionScreen> {
                 'You got $right of $total right.')),
             actions: [
               TextButton(
+                key: const Key('question-home'),
                 onPressed: () {
                   Navigator.of(dialogContext).pop();
-                  Navigator.of(this.context).pop();
+                  finishLesson(this.context);
                 },
-                child: Text(context.tr('Voltar', 'Back')),
+                child: Text(context.tr('Voltar ao início', 'Back to home')),
               ),
             ],
           ),
@@ -652,16 +614,6 @@ class _PracticeQuestionScreenState extends State<PracticeQuestionScreen> {
           icon: Ic.arrow,
           onTap: checked ? _next : _check,
         ),
-        PButton(context.tr('Salvar no meu banco', 'Save to my question bank'),
-            icon: Ic.listMint,
-            primary: false,
-            onTap: () {
-              if (!savedQuestions.value.contains(q)) {
-                savedQuestions.value = [...savedQuestions.value, q];
-              }
-              portalNote(context, 'Questão salva no seu banco.',
-                  'Question saved to your bank.');
-            }),
       ],
       children: [
         PageIntro(

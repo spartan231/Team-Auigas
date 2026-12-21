@@ -186,9 +186,16 @@ extension PortalContext on BuildContext {
   String tr(String pt, String english) => en ? english : pt;
 }
 
-void pushPortal(BuildContext context, Widget page) =>
+void pushPortal(BuildContext context, Widget page, {RouteSettings? settings}) =>
     Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => PortalScope(child: page)));
+        .push(MaterialPageRoute(settings: settings, builder: (_) => PortalScope(child: page)));
+
+/// Route name of a main page (the student or parent home) pushed on top of another.
+const homeRoute = 'home';
+
+/// Back to the main page: the nearest home under this screen, or the first one.
+void goHome(BuildContext context) =>
+    Navigator.of(context).popUntil((r) => r.isFirst || r.settings.name == homeRoute);
 
 void portalNote(BuildContext context, String pt, String en) {
   ScaffoldMessenger.of(context)
@@ -422,7 +429,7 @@ class PortalPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (var i = 0; i < actions.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 7),
+                          if (i > 0) const SizedBox(height: 10),
                           actions[i],
                         ],
                       ],
@@ -695,18 +702,18 @@ class ListCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.onTap,
-    this.iconSize = 18,
-    this.tile = 35,
+    this.iconSize = 20,
+    this.tile = 42,
     this.tileColor,
-    this.radius = 13,
-    this.padding = 10,
-    this.gap = 9,
-    this.copyGap = 2,
+    this.radius = 15,
+    this.padding = 15,
+    this.gap = 13,
+    this.copyGap = 4,
     this.eyebrow,
     this.eyebrowColor,
     this.trailing,
-    this.titleSize = 13,
-    this.subtitleSize = 11,
+    this.titleSize = 15,
+    this.subtitleSize = 12.5,
     this.chevron = Ic.right14,
     this.chevronSize = 14,
   });
@@ -762,14 +769,14 @@ class ListCard extends StatelessWidget {
                   ],
                   Text(
                     title,
-                    style: ts(titleSize, titleSize == 12 ? 16 : 17, b, p.text),
+                    style: ts(titleSize, titleSize == 12 ? 16 : titleSize + 5, b, p.text),
                   ),
                   SizedBox(height: copyGap),
                   Text(
                     subtitle,
                     style: ts(
                       subtitleSize,
-                      subtitleSize == 10 ? 13 : 15,
+                      subtitleSize == 10 ? 13 : subtitleSize + 5,
                       md,
                       p.muted,
                     ),

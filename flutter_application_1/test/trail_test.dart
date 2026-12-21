@@ -71,19 +71,28 @@ void main() {
     await tapKey(tester, 'trail-stop-1');
     expect(find.byType(PlanView), findsOneWidget);
 
-    // The day can't be marked done before its lesson is opened.
-    expect(find.textContaining(RegExp('abra a aula do dia 2 primeiro', caseSensitive: false)), findsOneWidget);
+    // The plan's button starts today's lesson; finishing it marks the day done
+    // and goes back to the main page.
+    expect(find.textContaining(RegExp('começar a aula do dia 2', caseSensitive: false)), findsOneWidget);
     await tapKey(tester, 'plan-done');
-    expect(find.byType(PlanView), findsOneWidget);
-    await tapKey(tester, 'plan-step-${plan.sessions[1].steps.first.titleEn}');
-    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+    expect(find.byType(PlanView), findsNothing);
+    finishLesson(tester.element(find.byType(PortalPage)));
     await tester.pumpAndSettle();
-    expect(plan.opened, 1);
-
-    // Marking the day done moves the trail along.
-    await tapKey(tester, 'plan-done');
+    expect(plan.done, 2);
+    expect(find.byType(MyTrail), findsOneWidget); // the first page here
     expect(find.text('2 de $days dias'), findsOneWidget);
     expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
+  });
+
+  testWidgets('a lesson opened outside today does not finish the day', (tester) async {
+    await phone(tester);
+    final plan = percentPlan();
+    myPlan.value = plan;
+    await tester.pumpWidget(app(PlanView(plan: plan, saved: true)));
+    await tapKey(tester, 'plan-step-${plan.sessions[1].steps.first.titleEn}'); // day 2, not today
+    finishLesson(tester.element(find.byType(PortalPage)));
+    await tester.pumpAndSettle();
+    expect(plan.done, 0);
   });
 
   testWidgets('a finished plan offers a new one', (tester) async {
